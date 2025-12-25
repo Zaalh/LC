@@ -417,9 +417,12 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
       ctx.shadowBlur = 0
       ctx.fillStyle = "#e5e7eb"
       ctx.fillText("Immune, Auto, POTS, Clots, MCAS, EDS", legendX + 18, legendY + 146)
+
+      animationId = requestAnimationFrame(animate)
     }
 
-    animate()
+    // Start animation loop
+    animationId = requestAnimationFrame(animate)
 
     return () => {
       window.removeEventListener("resize", updateSize)
