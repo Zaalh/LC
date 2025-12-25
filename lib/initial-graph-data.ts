@@ -614,6 +614,42 @@ export const initialGraphData: GraphData = {
       layer: "treatments",
       stance: "treatment",
     },
+    {
+      id: "ssris",
+      label: "SSRIs (Fluvoxamine, Sertraline)",
+      cluster: "Treatments",
+      layer: "treatments",
+      stance: "treatment",
+      evidenceSummary: "SSRIs show 40% lower risk of Long COVID in adults with depression",
+      sourceCount: 2,
+    },
+    {
+      id: "baricitinib",
+      label: "Baricitinib (JAK inhibitor)",
+      cluster: "Treatments",
+      layer: "treatments",
+      stance: "treatment",
+      evidenceSummary: "Immunomodulator in Phase 3 trial (REVERSE-LC) for cognitive symptoms",
+      sourceCount: 1,
+    },
+    {
+      id: "metformin",
+      label: "Metformin",
+      cluster: "Treatments",
+      layer: "treatments",
+      stance: "treatment",
+      evidenceSummary: "May reduce Long COVID risk when taken during acute infection",
+      sourceCount: 1,
+    },
+    {
+      id: "colchicine",
+      label: "Colchicine",
+      cluster: "Treatments",
+      layer: "treatments",
+      stance: "treatment",
+      evidenceSummary: "Anti-inflammatory being studied for Long COVID symptoms",
+      sourceCount: 1,
+    },
 
     // Data Source Nodes
     {
@@ -1904,6 +1940,135 @@ export const initialGraphData: GraphData = {
       target: "trial_registry_eu",
       relation: "evaluated-in",
       trialStatus: "recruiting",
+    },
+
+    // SSRIs connections
+    { id: "e_ssri_depression", source: "ssris", target: "depression", relation: "manages", evidenceLevel: "cohort" },
+    {
+      id: "e_ssri_fatigue",
+      source: "ssris",
+      target: "fatigue",
+      relation: "manages",
+      evidenceLevel: "observational-small",
+    },
+    { id: "e_ssri_anxiety", source: "ssris", target: "anxiety", relation: "manages", evidenceLevel: "rct" },
+    { id: "e_ssri_neuro", source: "ssris", target: "neuro_inflammation", relation: "targets", evidenceLevel: "cohort" },
+    {
+      id: "e_ssri_immune",
+      source: "ssris",
+      target: "mech_immune_dysreg",
+      relation: "targets",
+      evidenceLevel: "cohort",
+    },
+
+    // Baricitinib connections
+    { id: "e_bari_brain", source: "baricitinib", target: "brain_fog", relation: "manages", evidenceLevel: "rct" },
+    { id: "e_bari_memory", source: "baricitinib", target: "memory_loss", relation: "manages", evidenceLevel: "rct" },
+    {
+      id: "e_bari_immune",
+      source: "baricitinib",
+      target: "mech_immune_dysreg",
+      relation: "targets",
+      evidenceLevel: "rct",
+    },
+    {
+      id: "e_bari_trial",
+      source: "baricitinib",
+      target: "trial_reverse_lc",
+      relation: "tested-in",
+      evidenceLevel: "rct",
+    },
+
+    // Metformin connections
+    {
+      id: "e_metf_prevention",
+      source: "metformin",
+      target: "longcovid_patients",
+      relation: "prevents",
+      evidenceLevel: "rct",
+    },
+    {
+      id: "e_metf_immune",
+      source: "metformin",
+      target: "mech_immune_dysreg",
+      relation: "targets",
+      evidenceLevel: "observational-small",
+    },
+
+    // Colchicine connections
+    {
+      id: "e_colch_inflammation",
+      source: "colchicine",
+      target: "mech_immune_dysreg",
+      relation: "targets",
+      evidenceLevel: "rct",
+    },
+    {
+      id: "e_colch_fatigue",
+      source: "colchicine",
+      target: "fatigue",
+      relation: "manages",
+      evidenceLevel: "observational-small",
+    },
+
+    // Existing trial registry connections (newly added for these treatments)
+    {
+      id: "e_ssri_trial",
+      source: "ssris",
+      target: "trial_registry_eu",
+      relation: "evaluated-in",
+      trialStatus: "ongoing",
+    },
+    {
+      id: "e_baricitinib_trial",
+      source: "baricitinib",
+      target: "trial_registry_recover",
+      relation: "evaluated-in",
+      trialStatus: "ongoing",
+    },
+    {
+      id: "e_metformin_trial",
+      source: "metformin",
+      target: "trial_registry_eu",
+      relation: "evaluated-in",
+      trialStatus: "completed",
+    },
+    {
+      id: "e_colchicine_trial",
+      source: "colchicine",
+      target: "trial_registry_eu",
+      relation: "evaluated-in",
+      trialStatus: "ongoing",
+    },
+
+    // Existing data source connections (newly added for these treatments)
+    {
+      id: "e_ssri_ds",
+      source: "ssris",
+      target: "ds_nature_review",
+      relation: "documented-in",
+      evidenceLevel: "cohort",
+    },
+    {
+      id: "e_baricitinib_ds",
+      source: "baricitinib",
+      target: "ds_nature_review",
+      relation: "documented-in",
+      evidenceLevel: "rct",
+    },
+    {
+      id: "e_metformin_ds",
+      source: "metformin",
+      target: "ds_nature_review",
+      relation: "documented-in",
+      evidenceLevel: "rct",
+    },
+    {
+      id: "e_colchicine_ds",
+      source: "colchicine",
+      target: "ds_nature_review",
+      relation: "documented-in",
+      evidenceLevel: "rct",
     },
   ],
 }
