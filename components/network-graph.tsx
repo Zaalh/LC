@@ -22,15 +22,19 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
 
     const updateSize = () => {
       const rect = container.getBoundingClientRect()
-      canvas.width = rect.width
-      canvas.height = rect.height
+      const dpr = window.devicePixelRatio || 1
+      canvas.width = rect.width * dpr
+      canvas.height = rect.height * dpr
+      canvas.style.width = `${rect.width}px`
+      canvas.style.height = `${rect.height}px`
+      ctx.scale(dpr, dpr)
     }
 
     updateSize()
     window.addEventListener("resize", updateSize)
 
-    const centerX = canvas.width / 2
-    const centerY = canvas.height / 2
+    const centerX = canvas.width / (window.devicePixelRatio || 1) / 2
+    const centerY = canvas.height / (window.devicePixelRatio || 1) / 2
 
     const clusterPositions: Record<string, { x: number; y: number }> = {
       "Medical Experts": { x: centerX - 300, y: centerY - 250 },
@@ -294,7 +298,7 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
       })
 
       const legendX = 20
-      const legendY = canvas.height - 160
+      const legendY = canvas.height / (window.devicePixelRatio || 1) - 160
 
       ctx.fillStyle = "rgba(19, 21, 31, 0.95)"
       ctx.fillRect(legendX - 10, legendY - 10, 260, 170)
@@ -373,11 +377,9 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
       ctx.shadowBlur = 0
       ctx.fillStyle = "#e5e7eb"
       ctx.fillText("Immune, Auto, POTS, Clots, MCAS, EDS", legendX + 18, legendY + 146)
-
-      animationId = requestAnimationFrame(animate)
     }
 
-    animate()
+    animationId = requestAnimationFrame(animate)
 
     return () => {
       window.removeEventListener("resize", updateSize)
@@ -449,15 +451,74 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
     draggedNodeRef.current = null
   }
 
+  const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const touch = e.touches[0]
+    const rect = canvas.getBoundingClientRect()
+    const x = touch.clientX - rect.left
+    const y = touch.clientY - rect.top
+
+    if (isDragging && draggedNodeRef.current) {
+      const node = graphData.nodes.find((n) => n.id === draggedNodeRef.current)
+      if (node) {
+        node.x = x
+        node.y = y
+        node.vx = 0
+        node.vy = 0
+      }
+      return
+    }
+
+    const hovered = graphData.nodes.find((node) => {
+      const dx = x - node.x!
+      const dy = y - node.y!
+      return Math.sqrt(dx * dx + dy * dy) < 25
+    })
+
+    setHoveredNode(hovered?.id || null)
+  }
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const touch = e.touches[0]
+    const rect = canvas.getBoundingClientRect()
+    const x = touch.clientX - rect.left
+    const y = touch.clientY - rect.top
+
+    const clicked = graphData.nodes.find((node) => {
+      const dx = x - node.x!
+      const dy = y - node.y!
+      return Math.sqrt(dx * dx + dy * dy) < 15
+    })
+
+    if (clicked) {
+      setSelectedNode(clicked.id)
+      setIsDragging(true)
+      draggedNodeRef.current = clicked.id
+    }
+  }
+
+  const handleTouchEnd = () => {
+    setIsDragging(false)
+    draggedNodeRef.current = null
+  }
+
   return (
     <div ref={containerRef} className="relative w-full h-full bg-[#0a0b0f] border-l border-[#2a2d3a]">
       <canvas
         ref={canvasRef}
-        className="w-full h-full cursor-pointer"
+        className="w-full h-full touch-none"
         onMouseMove={handleMouseMove}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onTouchMove={handleTouchMove}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
       />
       <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#13151f]/90 border border-[#2a2d3a] rounded px-4 py-2 text-[11px] text-slate-400">
         Long COVID Research Network • {graphData.nodes.length} nodes • {graphData.edges.length} connections
