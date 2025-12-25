@@ -36,7 +36,8 @@ export function NetworkSidebar({
   covidStats,
   cdcMetadata,
   discoveryMetadata, // Destructure new prop
-}: NetworkSidebarProps) {
+  selectedNodeId, // Added selectedNodeId prop
+}: NetworkSidebarProps & { selectedNodeId?: string | null }) {
   const [activeLayers, setActiveLayers] = useState<Set<string>>(
     new Set(["symptoms", "research", "mechanisms", "treatments", "media", "data", "data-source"]),
   )
@@ -144,8 +145,76 @@ export function NetworkSidebar({
   const allNodes = fullGraphData.nodes
   const allEdges = fullGraphData.edges
 
+  const selectedNode = selectedNodeId ? fullGraphData.nodes.find((n) => n.id === selectedNodeId) : null
+  const selectedNodeConnections = selectedNode
+    ? fullGraphData.edges
+        .filter((e) => e.source === selectedNode.id || e.target === selectedNode.id)
+        .map((edge) => {
+          const isSource = edge.source === selectedNode.id
+          const neighborId = isSource ? edge.target : edge.source
+          const neighbor = fullGraphData.nodes.find((n) => n.id === neighborId)
+          return {
+            neighbor: neighbor?.label || neighborId,
+            relation: edge.relation,
+            evidenceLevel: edge.evidenceLevel || "unknown",
+            weight: edge.weight || 1,
+          }
+        })
+        .sort((a, b) => b.weight - a.weight)
+    : []
+
   return (
-    <aside className="w-[340px] bg-[#13151f] border-r border-[#2a2d3a] overflow-y-auto p-5 space-y-5 text-sm">
+    <aside className="w-[340px] h-screen bg-[#13151f] border-r border-[#2a2d3a] overflow-y-auto p-5 space-y-5 text-sm">
+      {selectedNode && (
+        <section className="bg-gradient-to-br from-cyan-950/40 to-cyan-900/20 border border-cyan-500/30 rounded p-4">
+          <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-cyan-400"></div>
+            Selected Node
+          </h3>
+
+          <div className="space-y-3">
+            {/* Node Details Card */}
+            <div className="bg-[#0d0e14]/60 border border-cyan-500/20 rounded-md p-3">
+              <div className="text-sm font-bold text-white mb-1">{selectedNode.label}</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-2">
+                Type: <span className="text-cyan-400">{selectedNode.layer}</span>
+              </div>
+              {selectedNode.evidenceSummary && (
+                <div className="text-[11px] text-slate-300 mb-2">{selectedNode.evidenceSummary}</div>
+              )}
+              {selectedNode.sourceCount && (
+                <div className="text-[10px] text-slate-400">
+                  Sources: <span className="text-cyan-400 font-medium">{selectedNode.sourceCount}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Direct Connections */}
+            {selectedNodeConnections.length > 0 && (
+              <div className="bg-[#0d0e14]/60 border border-cyan-500/20 rounded-md p-3">
+                <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-2">
+                  Direct Connections ({selectedNodeConnections.length})
+                </div>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {selectedNodeConnections.slice(0, 10).map((conn, idx) => (
+                    <div key={idx} className="text-[11px] border-l-2 border-cyan-500/30 pl-2">
+                      <div className="text-white font-medium">{conn.neighbor}</div>
+                      <div className="text-slate-400 flex items-center gap-2">
+                        <span className="text-cyan-400">{conn.relation}</span>
+                        <span>•</span>
+                        <span className="text-emerald-400">{conn.evidenceLevel}</span>
+                        <span>•</span>
+                        <span className="text-slate-500">weight: {conn.weight}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       <div className="text-[11px] text-slate-500 pb-3 border-b border-[#2a2d3a]">
         Left-click: rotate, Mouse-wheel/middle-click: zoom, Right-click: pan
       </div>
@@ -437,7 +506,7 @@ export function NetworkSidebar({
       )}
 
       {discoveryMetadata?.liveFeed && discoveryMetadata.liveFeed.length > 0 && (
-        <section className="bg-gradient-to-br from-[#1e2030] to-[#13151f] border border-[#38bdf8]/30 rounded p-4">
+        <section className="bg-gradient-to-br from-[#1e2030] to-[#1a1c28] border border-[#38bdf8]/30 rounded p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
               <span className="relative flex h-3 w-3">

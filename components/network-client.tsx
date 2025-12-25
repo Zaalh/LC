@@ -8,11 +8,12 @@ import type { GraphData, CDCMetadata, DiscoveryMetadata } from "./types"
 interface NetworkClientProps {
   initialGraphData: GraphData
   cdcMetadata?: CDCMetadata | null
-  discoveryMetadata?: DiscoveryMetadata | null // Added discovery metadata prop
+  discoveryMetadata?: DiscoveryMetadata | null
 }
 
 export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata }: NetworkClientProps) {
   const [filteredGraphData, setFilteredGraphData] = useState<GraphData>(initialGraphData)
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
 
   return (
     <div className="h-screen flex flex-col bg-[#1a1d29] text-white">
@@ -23,10 +24,11 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
             onFilteredDataChange={setFilteredGraphData}
             cdcMetadata={cdcMetadata}
             discoveryMetadata={discoveryMetadata}
+            selectedNodeId={selectedNodeId}
           />
         </div>
         <main className="flex-1 overflow-hidden">
-          <NetworkGraph graphData={filteredGraphData} />
+          <NetworkGraph graphData={filteredGraphData} onNodeSelect={setSelectedNodeId} />
         </main>
       </div>
     </div>

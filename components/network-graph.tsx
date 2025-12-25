@@ -4,13 +4,43 @@ import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import type { GraphData } from "./types"
 
-export function NetworkGraph({ graphData }: { graphData: GraphData }) {
+export function NetworkGraph({
+  graphData,
+  onNodeSelect,
+}: { graphData: GraphData; onNodeSelect?: (nodeId: string | null) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [hoveredNode, setHoveredNode] = useState<string | null>(null)
   const [selectedNode, setSelectedNode] = useState<string | null>(null)
+  const [focusMode, setFocusMode] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const draggedNodeRef = useRef<string | null>(null)
+
+  const getNodesWithinHops = (nodeId: string, hops: number): Set<string> => {
+    const visited = new Set<string>([nodeId])
+    let current = [nodeId]
+
+    for (let i = 0; i < hops; i++) {
+      const next: string[] = []
+      current.forEach((id) => {
+        graphData.edges.forEach((edge) => {
+          if (edge.source === id && !visited.has(edge.target)) {
+            visited.add(edge.target)
+            next.push(edge.target)
+          }
+          if (edge.target === id && !visited.has(edge.source)) {
+            visited.add(edge.source)
+            next.push(edge.source)
+          }
+        })
+      })
+      current = next
+    }
+
+    return visited
+  }
+
+  const visibleNodesInFocus = selectedNode && focusMode ? getNodesWithinHops(selectedNode, 2) : null
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -121,51 +151,65 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
         })
       }
 
+      const isNodeVisible = (nodeId: string) => {
+        if (!focusMode || !visibleNodesInFocus) return true
+        return visibleNodesInFocus.has(nodeId)
+      }
+
       graphData.edges.forEach((edge) => {
         const source = graphData.nodes.find((n) => n.id === edge.source)
         const target = graphData.nodes.find((n) => n.id === edge.target)
         if (source && target) {
+          const sourceVisible = isNodeVisible(source.id)
+          const targetVisible = isNodeVisible(target.id)
+          const edgeVisible = sourceVisible && targetVisible
+
           const isHighlighted =
             hoveredNode === source.id ||
             hoveredNode === target.id ||
             selectedNode === source.id ||
             selectedNode === target.id
 
+          const isConnectedToSelected = selectedNode === source.id || selectedNode === target.id
+
           ctx.beginPath()
           ctx.moveTo(source.x!, source.y!)
           ctx.lineTo(target.x!, target.y!)
 
+          let baseOpacity = edgeVisible ? 1 : 0.2
+          let lineWidth = 1
+
+          if (isConnectedToSelected && focusMode) {
+            lineWidth = 3
+            baseOpacity = 1
+          } else if (focusMode && !edgeVisible) {
+            lineWidth = 0.5
+            baseOpacity = 0.2
+          }
+
           if (edge.relation === "shares-mechanism") {
-            ctx.strokeStyle = isHighlighted ? "rgba(168, 85, 247, 0.9)" : "rgba(168, 85, 247, 0.4)"
-            ctx.lineWidth = isHighlighted ? 3 : 1.8
+            ctx.strokeStyle = isHighlighted
+              ? `rgba(168, 85, 247, ${0.9 * baseOpacity})`
+              : `rgba(168, 85, 247, ${0.4 * baseOpacity})`
+            ctx.lineWidth = isHighlighted ? lineWidth + 1 : lineWidth
             ctx.setLineDash([5, 5])
           } else if (edge.relation === "cites") {
-            ctx.strokeStyle = isHighlighted ? "rgba(139, 92, 246, 0.8)" : "rgba(139, 92, 246, 0.35)"
-            ctx.lineWidth = isHighlighted ? 2.5 : 1.5
+            ctx.strokeStyle = isHighlighted
+              ? `rgba(139, 92, 246, ${0.8 * baseOpacity})`
+              : `rgba(139, 92, 246, ${0.35 * baseOpacity})`
+            ctx.lineWidth = isHighlighted ? lineWidth + 0.5 : lineWidth
             ctx.setLineDash([8, 4])
           } else if (edge.relation === "collaboration") {
-            ctx.strokeStyle = isHighlighted ? "rgba(56, 189, 248, 0.8)" : "rgba(56, 189, 248, 0.25)"
-            ctx.lineWidth = isHighlighted ? 2.5 : 1.2
-            ctx.setLineDash([])
-          } else if (edge.relation === "research") {
-            ctx.strokeStyle = isHighlighted ? "rgba(34, 197, 94, 0.8)" : "rgba(34, 197, 94, 0.25)"
-            ctx.lineWidth = isHighlighted ? 2.5 : 1.2
-            ctx.setLineDash([])
-          } else if (edge.relation === "funding") {
-            ctx.strokeStyle = isHighlighted ? "rgba(251, 191, 36, 0.8)" : "rgba(251, 191, 36, 0.25)"
-            ctx.lineWidth = isHighlighted ? 2.5 : 1.2
-            ctx.setLineDash([])
-          } else if (edge.relation === "engagement") {
-            ctx.strokeStyle = isHighlighted ? "rgba(168, 85, 247, 0.8)" : "rgba(168, 85, 247, 0.25)"
-            ctx.lineWidth = isHighlighted ? 2.5 : 1.2
-            ctx.setLineDash([])
-          } else if (edge.relation === "affiliation") {
-            ctx.strokeStyle = isHighlighted ? "rgba(100, 116, 139, 0.6)" : "rgba(100, 116, 139, 0.2)"
-            ctx.lineWidth = isHighlighted ? 2 : 1
+            ctx.strokeStyle = isHighlighted
+              ? `rgba(56, 189, 248, ${0.8 * baseOpacity})`
+              : `rgba(56, 189, 248, ${0.25 * baseOpacity})`
+            ctx.lineWidth = isHighlighted ? lineWidth + 0.5 : lineWidth
             ctx.setLineDash([])
           } else {
-            ctx.strokeStyle = isHighlighted ? "rgba(100, 116, 139, 0.5)" : "rgba(100, 116, 139, 0.15)"
-            ctx.lineWidth = isHighlighted ? 1.5 : 0.8
+            ctx.strokeStyle = isHighlighted
+              ? `rgba(100, 116, 139, ${0.5 * baseOpacity})`
+              : `rgba(100, 116, 139, ${0.15 * baseOpacity})`
+            ctx.lineWidth = isHighlighted ? lineWidth : lineWidth * 0.8
             ctx.setLineDash([])
           }
 
@@ -177,6 +221,9 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
       graphData.nodes.forEach((node) => {
         const isHovered = hoveredNode === node.id
         const isSelected = selectedNode === node.id
+        const nodeVisible = isNodeVisible(node.id)
+        const nodeOpacity = nodeVisible ? 1 : 0.2
+
         const isConnected =
           hoveredNode || selectedNode
             ? graphData.edges.some(
@@ -212,20 +259,31 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
           size = 9
         }
 
-        if (isHovered || isSelected) size += 4
-        if (isConnected) size += 2
+        if (isSelected && focusMode) size += 6
+        else if (isHovered || isSelected) size += 4
+        else if (isConnected) size += 2
 
+        ctx.globalAlpha = nodeOpacity
         ctx.shadowBlur = isHovered || isSelected ? 25 : 10
         ctx.shadowColor = color
+
+        if (isSelected && focusMode) {
+          ctx.beginPath()
+          ctx.arc(node.x!, node.y!, size + 8, 0, Math.PI * 2)
+          ctx.strokeStyle = "#ffffff"
+          ctx.lineWidth = 3
+          ctx.globalAlpha = 0.8
+          ctx.stroke()
+        }
 
         if (isHovered || isSelected) {
           ctx.beginPath()
           ctx.arc(node.x!, node.y!, size + 8, 0, Math.PI * 2)
           ctx.strokeStyle = color
           ctx.lineWidth = 2
-          ctx.globalAlpha = 0.4
+          ctx.globalAlpha = 0.4 * nodeOpacity
           ctx.stroke()
-          ctx.globalAlpha = 1
+          ctx.globalAlpha = nodeOpacity
         }
 
         ctx.beginPath()
@@ -255,28 +313,25 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
 
           ctx.fillText(emoji, node.x!, node.y!)
         }
+
+        ctx.globalAlpha = 1
       })
 
       graphData.nodes.forEach((node) => {
         const isHovered = hoveredNode === node.id
         const isSelected = selectedNode === node.id
-        const isConnected =
-          hoveredNode || selectedNode
-            ? graphData.edges.some(
-                (e) =>
-                  (e.source === node.id && (e.target === hoveredNode || e.target === selectedNode)) ||
-                  (e.target === node.id && (e.source === hoveredNode || e.source === selectedNode)),
-              )
-            : false
+        const nodeVisible = isNodeVisible(node.id)
+        const nodeOpacity = nodeVisible ? 1 : 0.2
+        ctx.globalAlpha = nodeOpacity
 
         const showLabel = true
-        const size = isHovered || isSelected ? 16 : isConnected ? 13 : 10
+        const size = isHovered || isSelected ? 16 : false ? 13 : 10
 
         if (showLabel) {
           ctx.font =
             isHovered || isSelected
               ? "bold 14px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
-              : isConnected
+              : false
                 ? "600 12px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
                 : "11px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
           ctx.textAlign = "center"
@@ -293,7 +348,6 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
           const labelX = node.x! - textWidth / 2 - padding
           const labelY = node.y! + size + 14
 
-          // Rounded rectangle for labels
           const radius = 4
           ctx.beginPath()
           ctx.moveTo(labelX + radius, labelY)
@@ -317,24 +371,26 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
           ctx.quadraticCurveTo(labelX, labelY, labelX + radius, labelY)
           ctx.closePath()
           ctx.fill()
-          ctx.globalAlpha = 1
+          ctx.globalAlpha = nodeOpacity
 
-          let color = "#64748b"
-          if (node.layer === "mechanisms") color = "#a855f7"
-          else if (node.stance === "researcher") color = "#38bdf8"
-          else if (node.stance === "advocacy" || node.stance === "research") color = "#a78bfa"
+          let labelColor = "#64748b"
+          if (node.layer === "mechanisms") labelColor = "#a855f7"
+          else if (node.stance === "researcher") labelColor = "#38bdf8"
+          else if (node.stance === "advocacy" || node.stance === "research") labelColor = "#a78bfa"
           else if (node.stance === "treatment" || node.stance === "research-funding" || node.stance === "policy")
-            color = "#fbbf24"
-          else if (node.stance === "mechanism") color = "#22c55e"
-          else if (node.stance === "symptom") color = "#ef4444"
+            labelColor = "#fbbf24"
+          else if (node.stance === "mechanism") labelColor = "#22c55e"
+          else if (node.stance === "symptom") labelColor = "#ef4444"
 
-          ctx.strokeStyle = isHovered || isSelected ? color : `${color}cc`
+          ctx.strokeStyle = isHovered || isSelected ? labelColor : `${labelColor}cc`
           ctx.lineWidth = isHovered || isSelected ? 1.8 : 1
           ctx.stroke()
 
-          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : isConnected ? "#f0f0f0" : "#cbd5e1"
+          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : false ? "#f0f0f0" : "#cbd5e1"
           ctx.fillText(text, node.x!, labelY + 4)
         }
+
+        ctx.globalAlpha = 1
       })
 
       const legendX = 20
@@ -421,7 +477,6 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
       animationId = requestAnimationFrame(animate)
     }
 
-    // Start animation loop
     animationId = requestAnimationFrame(animate)
 
     return () => {
@@ -430,7 +485,7 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
         cancelAnimationFrame(animationId)
       }
     }
-  }, [graphData, hoveredNode, selectedNode, isDragging])
+  }, [graphData, hoveredNode, selectedNode, isDragging, focusMode, visibleNodesInFocus])
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current
@@ -482,10 +537,12 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
 
     if (clicked) {
       setSelectedNode(clicked.id)
+      onNodeSelect?.(clicked.id)
       setIsDragging(true)
       draggedNodeRef.current = clicked.id
     } else {
       setSelectedNode(null)
+      onNodeSelect?.(null)
     }
   }
 
@@ -504,6 +561,35 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
       />
+      <div className="absolute top-4 right-4 flex gap-2">
+        <button
+          onClick={() => {
+            setFocusMode(!focusMode)
+            if (!focusMode && !selectedNode) {
+              // Enable focus mode but no node selected - show hint
+            }
+          }}
+          className={`px-3 py-1.5 rounded text-[11px] font-medium transition-colors ${
+            focusMode
+              ? "bg-emerald-500 text-white"
+              : "bg-[#13151f]/90 text-slate-400 border border-[#2a2d3a] hover:text-white"
+          }`}
+        >
+          {focusMode ? "Focus: ON" : "Focus: OFF"}
+        </button>
+        {selectedNode && (
+          <button
+            onClick={() => {
+              setSelectedNode(null)
+              onNodeSelect?.(null)
+              setFocusMode(false)
+            }}
+            className="px-3 py-1.5 rounded text-[11px] font-medium bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 transition-colors"
+          >
+            Clear Selection
+          </button>
+        )}
+      </div>
       <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#13151f]/90 border border-[#2a2d3a] rounded px-4 py-2 text-[11px] text-slate-400">
         Long COVID Research Network • {graphData.nodes.length} nodes • {graphData.edges.length} connections
       </div>
