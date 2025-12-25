@@ -46,6 +46,12 @@ export function NetworkSidebar({
     new Set(["social-media", "cohort-registry", "omics-genetics", "clinical-review"]),
   )
 
+  const [currentTime, setCurrentTime] = useState<string>("")
+
+  useEffect(() => {
+    setCurrentTime(new Date().toLocaleTimeString())
+  }, [])
+
   useEffect(() => {
     const filteredData: GraphData = {
       nodes: fullGraphData.nodes.filter((node) => {
@@ -258,12 +264,14 @@ export function NetworkSidebar({
             </div>
 
             {/* Last Updated */}
-            <div className="pt-2 border-t border-emerald-500/20 text-[10px] text-slate-500 flex items-center gap-1">
-              <span>Last updated:</span>
-              <span className="text-emerald-400 font-medium">
-                {new Date(discoveryMetadata.lastDiscovery).toLocaleTimeString()}
-              </span>
-            </div>
+            {currentTime && (
+              <div className="pt-2 border-t border-emerald-500/20 text-[10px] text-slate-500 flex items-center gap-1">
+                <span>Last updated:</span>
+                <span className="text-emerald-400 font-medium">
+                  {new Date(discoveryMetadata.lastDiscovery).toLocaleTimeString()}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 pt-4 border-t border-emerald-500/20">
@@ -545,7 +553,9 @@ export function NetworkSidebar({
                       <span className="text-[9px] text-[#38bdf8] bg-[#38bdf8]/10 px-1.5 py-0.5 rounded">
                         {item.source}
                       </span>
-                      <span className="text-[9px] text-slate-500">{new Date(item.timestamp).toLocaleTimeString()}</span>
+                      {currentTime && (
+                        <span className="text-[9px] text-slate-500">{new Date(item.timestamp).toLocaleTimeString()}</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -641,7 +651,7 @@ export function NetworkSidebar({
 
             {/* Last Update */}
             <div className="text-[10px] text-slate-500 text-center pt-2 border-t border-[#2a2d3a]">
-              Last updated: {new Date().toLocaleTimeString()}
+              Last updated: {currentTime}
             </div>
           </div>
         </section>
