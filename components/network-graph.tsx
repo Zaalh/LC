@@ -17,20 +17,28 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
     const container = containerRef.current
     if (!canvas || !container) return
 
-    const ctx = canvas.getContext("2d")
+    const ctx = canvas.getContext("2d", { willReadFrequently: false })
     if (!ctx) return
+
+    const dpr = window.devicePixelRatio || 1
 
     const updateSize = () => {
       const rect = container.getBoundingClientRect()
-      canvas.width = rect.width
-      canvas.height = rect.height
+      canvas.width = rect.width * dpr
+      canvas.height = rect.height * dpr
+      canvas.style.width = rect.width + "px"
+      canvas.style.height = rect.height + "px"
+      ctx.scale(dpr, dpr)
     }
 
     updateSize()
     window.addEventListener("resize", updateSize)
 
-    const centerX = canvas.width / 2
-    const centerY = canvas.height / 2
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = "high"
+
+    const centerX = canvas.width / dpr / 2
+    const centerY = canvas.height / dpr / 2
 
     const clusterPositions: Record<string, { x: number; y: number }> = {
       "Medical Experts": { x: centerX - 300, y: centerY - 250 },
@@ -63,7 +71,7 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
       frame++
 
       ctx.fillStyle = "#0a0b0f"
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr)
 
       if (frame < 300 && !isDragging) {
         graphData.nodes.forEach((node) => {
@@ -108,8 +116,8 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
           node.x! += node.vx
           node.y! += node.vy
 
-          node.x! = Math.max(60, Math.min(canvas.width - 60, node.x!))
-          node.y! = Math.max(60, Math.min(canvas.height - 60, node.y!))
+          node.x! = Math.max(60, Math.min(canvas.width / dpr - 60, node.x!))
+          node.y! = Math.max(60, Math.min(canvas.height / dpr - 60, node.y!))
         })
       }
 
@@ -231,10 +239,11 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
         ctx.stroke()
 
         if (node.layer === "mechanisms") {
-          ctx.font = "12px sans-serif"
+          ctx.font = "bold 14px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
           ctx.textAlign = "center"
           ctx.textBaseline = "middle"
           ctx.fillStyle = "#ffffff"
+          ctx.letterSpacing = "0px"
 
           let emoji = "🧬"
           if (node.id.includes("dysautonomia")) emoji = "🫀"
@@ -265,15 +274,50 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
 
         if (showLabel) {
           ctx.font =
-            isHovered || isSelected ? "bold 13px sans-serif" : isConnected ? "600 11px sans-serif" : "10px sans-serif"
+            isHovered || isSelected
+              ? "bold 14px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
+              : isConnected
+                ? "600 12px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
+                : "11px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
           ctx.textAlign = "center"
+          ctx.textBaseline = "top"
+
           const text = node.label
           const textWidth = ctx.measureText(text).width
-          const padding = 5
+          const padding = 6
+          const labelHeight = 20
 
-          ctx.fillStyle = isHovered || isSelected ? "rgba(10, 11, 15, 0.98)" : "rgba(10, 11, 15, 0.85)"
-          const labelY = node.y! + size + 12
-          ctx.fillRect(node.x! - textWidth / 2 - padding, labelY, textWidth + padding * 2, 18)
+          ctx.fillStyle = isHovered || isSelected ? "rgba(10, 11, 15, 0.99)" : "rgba(10, 11, 15, 0.9)"
+          ctx.globalAlpha = 0.95
+
+          const labelX = node.x! - textWidth / 2 - padding
+          const labelY = node.y! + size + 14
+
+          // Rounded rectangle for labels
+          const radius = 4
+          ctx.beginPath()
+          ctx.moveTo(labelX + radius, labelY)
+          ctx.lineTo(labelX + textWidth + padding * 2 - radius, labelY)
+          ctx.quadraticCurveTo(
+            labelX + textWidth + padding * 2,
+            labelY,
+            labelX + textWidth + padding * 2,
+            labelY + radius,
+          )
+          ctx.lineTo(labelX + textWidth + padding * 2, labelY + labelHeight - radius)
+          ctx.quadraticCurveTo(
+            labelX + textWidth + padding * 2,
+            labelY + labelHeight,
+            labelX + textWidth + padding * 2 - radius,
+            labelY + labelHeight,
+          )
+          ctx.lineTo(labelX + radius, labelY + labelHeight)
+          ctx.quadraticCurveTo(labelX, labelY + labelHeight, labelX, labelY + labelHeight - radius)
+          ctx.lineTo(labelX, labelY + radius)
+          ctx.quadraticCurveTo(labelX, labelY, labelX + radius, labelY)
+          ctx.closePath()
+          ctx.fill()
+          ctx.globalAlpha = 1
 
           let color = "#64748b"
           if (node.layer === "mechanisms") color = "#a855f7"
@@ -284,17 +328,17 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
           else if (node.stance === "mechanism") color = "#22c55e"
           else if (node.stance === "symptom") color = "#ef4444"
 
-          ctx.strokeStyle = isHovered || isSelected ? color : `${color}80`
-          ctx.lineWidth = isHovered || isSelected ? 1.5 : 0.8
-          ctx.strokeRect(node.x! - textWidth / 2 - padding, labelY, textWidth + padding * 2, 18)
+          ctx.strokeStyle = isHovered || isSelected ? color : `${color}cc`
+          ctx.lineWidth = isHovered || isSelected ? 1.8 : 1
+          ctx.stroke()
 
-          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : isConnected ? "#e5e7eb" : "#94a3b8"
-          ctx.fillText(text, node.x!, labelY + 13)
+          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : isConnected ? "#f0f0f0" : "#cbd5e1"
+          ctx.fillText(text, node.x!, labelY + 4)
         }
       })
 
       const legendX = 20
-      const legendY = canvas.height - 160
+      const legendY = canvas.height / dpr - 160
 
       ctx.fillStyle = "rgba(19, 21, 31, 0.95)"
       ctx.fillRect(legendX - 10, legendY - 10, 260, 170)
@@ -373,8 +417,6 @@ export function NetworkGraph({ graphData }: { graphData: GraphData }) {
       ctx.shadowBlur = 0
       ctx.fillStyle = "#e5e7eb"
       ctx.fillText("Immune, Auto, POTS, Clots, MCAS, EDS", legendX + 18, legendY + 146)
-
-      animationId = requestAnimationFrame(animate)
     }
 
     animate()
