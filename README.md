@@ -1,30 +1,124 @@
-# Network preview
+# Long COVID Research Network Visualization
 
-*Automatically synced with your [v0.app](https://v0.app) deployments*
+Een interactieve visualisatie tool voor het ontdekken en verkennen van het Long COVID onderzoeksnetwerk.
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/gilgameshqqi-4767s-projects/v0-network-preview)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.app-black?style=for-the-badge)](https://v0.app/chat/q5Ve3Xt3KYm)
+## Overzicht
 
-## Overview
+Deze applicatie biedt een visuele weergave van het Long COVID onderzoeksnetwerk, inclusief:
 
-This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
+- Interactieve netwerkgraaf met onderzoekers, publicaties en organisaties
+- Automatische data discovery via externe API's (OpenAlex, CrossRef, etc.)
+- Real-time filtering en zoekfunctionaliteit
+- Donkere/lichte modus ondersteuning
+- Responsive design voor desktop en mobiel
 
-## Deployment
+## Technologie Stack
 
-Your project is live at:
+- **Framework**: Next.js 16 met React 19
+- **Styling**: Tailwind CSS met shadcn/ui componenten
+- **Graaf Visualisatie**: Force-directed graph layout
+- **Data Sources**:
+  - OpenAlex API voor academische papers
+  - CrossRef API voor publicatie metadata
+  - Semantic Scholar voor citaties
+  - ORCID voor onderzoeker profielen
+  - Europe PMC voor biomedische literatuur
 
-**[https://vercel.com/gilgameshqqi-4767s-projects/v0-network-preview](https://vercel.com/gilgameshqqi-4767s-projects/v0-network-preview)**
+## Aan de slag in bolt.new
 
-## Build your app
+Deze app draait direct in bolt.new. De development server start automatisch.
 
-Continue building your app on:
+### Benodigdheden
 
-**[https://v0.app/chat/q5Ve3Xt3KYm](https://v0.app/chat/q5Ve3Xt3KYm)**
+Geen extra configuratie nodig - alle dependencies zijn geïnstalleerd en de app is klaar voor gebruik.
 
-## How It Works
+### Functionaliteiten
 
-1. Create and modify your project using [v0.app](https://v0.app)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+1. **Netwerk Visualisatie**
+   - Interactief force-directed graph
+   - Zoom en pan ondersteuning
+   - Klik op nodes voor details
+
+2. **Data Discovery**
+   - Automatische import van Long COVID onderzoek
+   - Real-time zoeken naar nieuwe papers
+   - Validatie van nodes en relaties
+
+3. **Filtering & Zoeken**
+   - Filter op node type (persoon, paper, organisatie)
+   - Zoek binnen het netwerk
+   - Expandeer nodes voor meer connecties
+
+4. **Sidebar Navigatie**
+   - Bekijk node details
+   - Volg connecties
+   - Export functionaliteit
+
+## Project Structuur
+
+```
+├── app/
+│   ├── api/longcovid-network/    # API endpoint voor data discovery
+│   ├── layout.tsx                 # Root layout met theme provider
+│   └── page.tsx                   # Hoofdpagina met netwerk client
+├── components/
+│   ├── network-client.tsx         # Client-side netwerk container
+│   ├── network-graph.tsx          # Force-directed graph visualisatie
+│   ├── network-sidebar.tsx        # Zijpaneel met filters en details
+│   └── types.ts                   # TypeScript type definities
+├── lib/
+│   ├── data-discovery.ts          # External API integratie
+│   ├── data-sources.ts            # Data source configuratie
+│   ├── graph-validator.ts         # Node en edge validatie
+│   └── initial-graph-data.ts      # Initiële dataset
+└── public/                        # Statische assets
+```
+
+## Gebruik
+
+### Netwerk Verkennen
+
+1. Open de applicatie in bolt.new
+2. Het netwerk laadt automatisch met initiële data
+3. Klik en sleep om te navigeren
+4. Scroll om in/uit te zoomen
+5. Klik op nodes voor details
+
+### Data Uitbreiden
+
+1. Gebruik de search bar om te zoeken
+2. Klik "Discover New Data" voor automatische expansie
+3. Filter resultaten op type
+4. Validatie voorkomt duplicaten automatisch
+
+### Theme Wisselen
+
+Klik op het theme toggle icoon (rechts boven) om te schakelen tussen licht en donker.
+
+## API Endpoints
+
+- `GET /api/longcovid-network` - Haalt Long COVID onderzoeksdata op
+  - Query params: `query`, `maxResults`, `sources`
+
+## Development
+
+### Lokale Wijzigingen
+
+Alle wijzigingen die je maakt in bolt.new worden automatisch herladen dankzij hot module replacement.
+
+### Build Command
+
+```bash
+npm run build
+```
+
+### Code Stijl
+
+Het project gebruikt:
+- TypeScript voor type safety
+- Tailwind CSS voor styling
+- ESLint voor code kwaliteit
+
+## Licentie
+
+Dit project is gebouwd voor onderzoeks- en educatieve doeleinden.
