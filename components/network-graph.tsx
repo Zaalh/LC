@@ -150,25 +150,25 @@ export function NetworkGraph({
     const centerX = baseWidth / 2
     const centerY = baseHeight / 2
 
-    const spreadX = Math.min(baseWidth * 0.42, 450)
-    const spreadY = Math.min(baseHeight * 0.42, 400)
+    const spreadX = baseWidth * 0.42
+    const spreadY = baseHeight * 0.42
 
     const clusterPositions: Record<string, { x: number; y: number }> = {
-      "Symptoms": { x: centerX - spreadX * 0.6, y: centerY - spreadY * 0.3 },
-      "Research Areas": { x: centerX + spreadX * 0.6, y: centerY - spreadY * 0.15 },
-      "Biomedical Mechanisms": { x: centerX, y: centerY + spreadY * 0.5 },
-      "Treatments": { x: centerX + spreadX * 0.85, y: centerY + spreadY * 0.3 },
-      "Data Sources": { x: centerX - spreadX, y: centerY + spreadY * 0.65 },
-      "Medical Experts": { x: centerX - spreadX * 0.85, y: centerY - spreadY * 0.8 },
-      "Healthcare Institutions": { x: centerX + spreadX * 0.85, y: centerY - spreadY * 0.65 },
-      "Patient Advocacy": { x: centerX - spreadX * 0.3, y: centerY + spreadY },
-      "Policy Makers": { x: centerX, y: centerY - spreadY },
-      "Comorbidities & Overlaps": { x: centerX + spreadX * 0.45, y: centerY + spreadY * 0.8 },
-      "Symptom Clusters": { x: centerX - spreadX, y: centerY },
-      "Biomarkers": { x: centerX + spreadX, y: centerY },
-      "Guidelines & Definitions": { x: centerX - spreadX * 0.6, y: centerY - spreadY },
-      "Trials & Interventions": { x: centerX + spreadX * 0.6, y: centerY + spreadY },
-      "Trial Registries": { x: centerX + spreadX, y: centerY - spreadY * 0.3 },
+      "Symptoms": { x: centerX - spreadX * 0.9, y: centerY - spreadY * 0.5 },
+      "Research Areas": { x: centerX + spreadX * 0.9, y: centerY - spreadY * 0.3 },
+      "Biomedical Mechanisms": { x: centerX, y: centerY + spreadY * 0.7 },
+      "Treatments": { x: centerX + spreadX * 1.1, y: centerY + spreadY * 0.5 },
+      "Data Sources": { x: centerX - spreadX * 1.2, y: centerY + spreadY * 0.8 },
+      "Medical Experts": { x: centerX - spreadX * 1.1, y: centerY - spreadY * 1.0 },
+      "Healthcare Institutions": { x: centerX + spreadX * 1.1, y: centerY - spreadY * 0.85 },
+      "Patient Advocacy": { x: centerX - spreadX * 0.5, y: centerY + spreadY * 1.15 },
+      "Policy Makers": { x: centerX, y: centerY - spreadY * 1.15 },
+      "Comorbidities & Overlaps": { x: centerX + spreadX * 0.6, y: centerY + spreadY * 1.0 },
+      "Symptom Clusters": { x: centerX - spreadX * 1.25, y: centerY },
+      "Biomarkers": { x: centerX + spreadX * 1.25, y: centerY },
+      "Guidelines & Definitions": { x: centerX - spreadX * 0.9, y: centerY - spreadY * 1.15 },
+      "Trials & Interventions": { x: centerX + spreadX * 0.9, y: centerY + spreadY * 1.15 },
+      "Trial Registries": { x: centerX + spreadX * 1.25, y: centerY - spreadY * 0.5 },
     }
 
     graphData.nodes.forEach((node) => {
@@ -176,7 +176,7 @@ export function NetworkGraph({
         const clusterPos = clusterPositions[node.cluster] || { x: centerX, y: centerY }
         const angle = Math.random() * 2 * Math.PI
         const spreadFactor = (globalSpread / 100) * ((clusterSpread[node.cluster] ?? 100) / 100)
-        const baseDist = Math.random() * 100 + 20
+        const baseDist = Math.random() * 100 + 50
         const dist = baseDist * spreadFactor
         node.x = clusterPos.x + Math.cos(angle) * dist
         node.y = clusterPos.y + Math.sin(angle) * dist
@@ -230,20 +230,20 @@ export function NetworkGraph({
           const spreadFactor = getSpreadFactor(node.cluster)
           const clusterPos = clusterPositions[node.cluster] || { x: centerX, y: centerY }
 
-          const targetRadius = 60 * spreadFactor
+          const targetRadius = 180 * spreadFactor
           const dxToCluster = node.x! - clusterPos.x
           const dyToCluster = node.y! - clusterPos.y
           const distToCluster = Math.sqrt(dxToCluster * dxToCluster + dyToCluster * dyToCluster)
 
           if (spreadChanged && distToCluster > 0.1) {
             const currentAngle = Math.atan2(dyToCluster, dxToCluster)
-            const targetDist = Math.min(Math.max(distToCluster * (globalSpreadRef.current / prevGlobalSpread), 20), targetRadius * 2.5)
+            const targetDist = Math.min(Math.max(distToCluster * (globalSpreadRef.current / prevGlobalSpread), 40), targetRadius * 3.5)
             const targetX = clusterPos.x + Math.cos(currentAngle) * targetDist
             const targetY = clusterPos.y + Math.sin(currentAngle) * targetDist
-            node.vx! += (targetX - node.x!) * 0.1
-            node.vy! += (targetY - node.y!) * 0.1
+            node.vx! += (targetX - node.x!) * 0.18
+            node.vy! += (targetY - node.y!) * 0.18
           } else {
-            const clusterPullForce = distToCluster * 0.0001
+            const clusterPullForce = distToCluster * 0.00003
             node.vx! += (clusterPos.x - node.x!) / (distToCluster + 0.1) * clusterPullForce
             node.vy! += (clusterPos.y - node.y!) / (distToCluster + 0.1) * clusterPullForce
           }
@@ -254,9 +254,9 @@ export function NetworkGraph({
               const dy = node.y! - other.y!
               const dist = Math.sqrt(dx * dx + dy * dy) + 0.1
               const combinedSpread = (spreadFactor + getSpreadFactor(other.cluster)) / 2
-              const minDist = 35 * combinedSpread
-              if (dist < minDist * 1.2) {
-                const repulsionForce = (minDist - dist) * 0.1
+              const minDist = 90 * combinedSpread
+              if (dist < minDist * 2.5) {
+                const repulsionForce = (minDist - dist) * 0.25
                 node.vx! += (dx / dist) * Math.max(repulsionForce, 0)
                 node.vy! += (dy / dist) * Math.max(repulsionForce, 0)
               }
@@ -271,8 +271,8 @@ export function NetworkGraph({
                 const dy = target.y! - node.y!
                 const dist = Math.sqrt(dx * dx + dy * dy)
                 const combinedSpread = (spreadFactor + getSpreadFactor(target.cluster)) / 2
-                const optimalDist = 100 * combinedSpread
-                const force = (dist - optimalDist) * 0.001
+                const optimalDist = 150 * combinedSpread
+                const force = (dist - optimalDist) * 0.0008
                 node.vx! += (dx / (dist + 0.1)) * force
                 node.vy! += (dy / (dist + 0.1)) * force
               }
@@ -298,8 +298,8 @@ export function NetworkGraph({
           node.x! += node.vx!
           node.y! += node.vy!
 
-          node.x! = Math.max(50, Math.min(baseWidth - 50, node.x!))
-          node.y! = Math.max(50, Math.min(baseHeight - 50, node.y!))
+          node.x! = Math.max(20, Math.min(baseWidth - 20, node.x!))
+          node.y! = Math.max(20, Math.min(baseHeight - 20, node.y!))
         })
       }
 
