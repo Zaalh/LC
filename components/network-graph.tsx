@@ -812,7 +812,7 @@ export function NetworkGraph({
             <div className="text-[9px] text-slate-500 text-center">Speed</div>
             <input
               type="range"
-              min="5"
+              min="0"
               max="100"
               step="5"
               value={rotateSpeed}
