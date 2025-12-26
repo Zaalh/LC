@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import { NetworkGraph } from "./network-graph"
 import { NetworkSidebar } from "./network-sidebar"
-import type { GraphData, CDCMetadata, DiscoveryMetadata } from "./types"
+import type { GraphData, CDCMetadata, DiscoveryMetadata, LiveFeedItem } from "./types"
 
 interface NetworkClientProps {
   initialGraphData: GraphData
@@ -16,6 +16,7 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
   const [filteredGraphData, setFilteredGraphData] = useState<GraphData>(initialGraphData)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [isDiscovering, setIsDiscovering] = useState(false)
+  const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>([])
   const [discoveryMetadata, setDiscoveryMetadata] = useState<DiscoveryMetadata | null>(initialDiscoveryMetadata || null)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const previousNodeCount = useRef(initialGraphData.nodes.length)
@@ -58,12 +59,15 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
           const newNodesCount = newGraphData.nodes.length - previousNodeCount.current
           const newEdgesCount = newGraphData.edges.length - previousEdgeCount.current
 
+          if (data.liveFeed && data.liveFeed.length > 0) {
+            setLiveFeed(data.liveFeed)
+          }
+
           setDiscoveryMetadata({
             newNodesCount: Math.max(0, newNodesCount),
             newEdgesCount: Math.max(0, newEdgesCount),
             lastDiscovery: result.timestamp || new Date().toISOString(),
             sources: result.sources || [],
-            liveFeed: data.liveFeed || [],
             commitmentHash: discoveryMetadata?.commitmentHash,
           })
 
@@ -81,7 +85,20 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
     }
   }
 
+  const fetchLiveFeed = async () => {
+    try {
+      const response = await fetch("/api/longcovid-network")
+      const data = await response.json()
+      if (data.liveFeed && data.liveFeed.length > 0) {
+        setLiveFeed(data.liveFeed)
+      }
+    } catch (error) {
+      console.error("[Client] Error fetching live feed:", error)
+    }
+  }
+
   useEffect(() => {
+    fetchLiveFeed()
     runDiscovery()
 
     intervalRef.current = setInterval(() => {
@@ -114,6 +131,7 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
             onFilteredDataChange={setFilteredGraphData}
             cdcMetadata={cdcMetadata}
             discoveryMetadata={discoveryMetadata}
+            liveFeed={liveFeed}
             selectedNodeId={selectedNodeId}
           />
         </div>

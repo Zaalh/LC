@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import type { GraphData, CDCRecord, CovidStats, CDCMetadata, DiscoveryMetadata, DataSourceType } from "./types"
+import type { GraphData, CDCRecord, CovidStats, CDCMetadata, DiscoveryMetadata, DataSourceType, LiveFeedItem } from "./types"
 import { dataSources } from "@/lib/data-sources"
 
 const layerColors: Record<string, string> = {
@@ -26,7 +26,9 @@ interface NetworkSidebarProps {
   cdcData?: CDCRecord[] | null
   covidStats?: CovidStats | null
   cdcMetadata?: CDCMetadata | null
-  discoveryMetadata?: DiscoveryMetadata // Added discovery metadata prop
+  discoveryMetadata?: DiscoveryMetadata | null
+  liveFeed?: LiveFeedItem[]
+  selectedNodeId?: string | null
 }
 
 export function NetworkSidebar({
@@ -35,9 +37,10 @@ export function NetworkSidebar({
   cdcData,
   covidStats,
   cdcMetadata,
-  discoveryMetadata, // Destructure new prop
-  selectedNodeId, // Added selectedNodeId prop
-}: NetworkSidebarProps & { selectedNodeId?: string | null }) {
+  discoveryMetadata,
+  liveFeed = [],
+  selectedNodeId,
+}: NetworkSidebarProps) {
   const [activeLayers, setActiveLayers] = useState<Set<string>>(
     new Set(["symptoms", "research", "mechanisms", "treatments", "media", "data", "data-source"]),
   )
@@ -492,7 +495,7 @@ export function NetworkSidebar({
         </div>
       </section>
 
-      {discoveryMetadata?.liveFeed && discoveryMetadata.liveFeed.length > 0 && (
+      {liveFeed.length > 0 && (
         <section className="bg-gradient-to-br from-[#1e2030] to-[#1a1c28] border border-[#38bdf8]/30 rounded p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
@@ -508,11 +511,11 @@ export function NetworkSidebar({
           </div>
 
           <div className="text-[10px] text-slate-400 mb-3">
-            Showing latest {Math.min(discoveryMetadata.liveFeed.length, 10)} discoveries
+            Showing latest {Math.min(liveFeed.length, 10)} discoveries
           </div>
 
           <div className="space-y-2 max-h-[300px] overflow-y-auto">
-            {discoveryMetadata.liveFeed.slice(0, 10).map((item) => (
+            {liveFeed.slice(0, 10).map((item) => (
               <div
                 key={item.id}
                 className="bg-[#0d0e14]/60 border border-[#2a2d3a] rounded p-2.5 hover:border-[#38bdf8]/30 transition-colors"
