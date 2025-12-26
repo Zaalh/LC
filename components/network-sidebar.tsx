@@ -65,7 +65,7 @@ export function NetworkSidebar({
     new Set(["social-media", "cohort-registry", "omics-genetics", "clinical-review"]),
   )
 
-  const [currentTime, setCurrentTime] = useState<string>("")
+  const [currentTime, setCurrentTime] = useState<string | null>(null)
 
   useEffect(() => {
     setCurrentTime(new Date().toLocaleTimeString())
@@ -643,7 +643,7 @@ export function NetworkSidebar({
         <div className="mt-3 pt-3 border-t border-[#2a2d3a]">
           <div className="text-[10px] text-slate-500 flex items-center justify-between">
             <span>Last updated:</span>
-            <span className="text-white">{currentTime}</span>
+            <span className="text-white">{currentTime ?? "--:--:--"}</span>
           </div>
         </div>
       </section>
