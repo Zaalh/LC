@@ -403,44 +403,51 @@ export function NetworkGraph({
       })
 
       const legendX = 20
-      const legendY = canvas.height / dpr - 200
-
-      ctx.fillStyle = "rgba(19, 21, 31, 0.95)"
-      ctx.fillRect(legendX - 10, legendY - 10, 220, 210)
-      ctx.strokeStyle = "#2a2d3a"
-      ctx.lineWidth = 1
-      ctx.strokeRect(legendX - 10, legendY - 10, 220, 210)
-
-      ctx.font = "bold 11px sans-serif"
-      ctx.fillStyle = "#ffffff"
-      ctx.textAlign = "left"
-      ctx.fillText("Cluster Types", legendX, legendY)
-
-      ctx.font = "10px sans-serif"
-
+      const legendY = canvas.height / dpr - 220
+      const legendWidth = 200
+      const legendItemHeight = 18
       const legendItems = [
         { label: "Symptoms", color: clusterColors["Symptoms"] },
-        { label: "Biomedical Mechanisms", color: clusterColors["Biomedical Mechanisms"] },
-        { label: "Research Areas", color: clusterColors["Research Areas"] },
+        { label: "Mechanisms", color: clusterColors["Biomedical Mechanisms"] },
+        { label: "Research", color: clusterColors["Research Areas"] },
         { label: "Treatments", color: clusterColors["Treatments"] },
-        { label: "Medical Experts", color: clusterColors["Medical Experts"] },
-        { label: "Healthcare Institutions", color: clusterColors["Healthcare Institutions"] },
-        { label: "Policy Makers", color: clusterColors["Policy Makers"] },
-        { label: "Patient Advocacy", color: clusterColors["Patient Advocacy"] },
+        { label: "Experts", color: clusterColors["Medical Experts"] },
+        { label: "Institutions", color: clusterColors["Healthcare Institutions"] },
+        { label: "Policy", color: clusterColors["Policy Makers"] },
+        { label: "Advocacy", color: clusterColors["Patient Advocacy"] },
         { label: "Comorbidities", color: clusterColors["Comorbidities & Overlaps"] },
+        { label: "Data Sources", color: clusterColors["Data Sources"] },
       ]
+      const legendHeight = 30 + legendItems.length * legendItemHeight
+
+      ctx.fillStyle = "rgba(13, 14, 20, 0.95)"
+      ctx.beginPath()
+      ctx.roundRect(legendX - 10, legendY - 10, legendWidth, legendHeight, 8)
+      ctx.fill()
+      ctx.strokeStyle = "#2a2d3a"
+      ctx.lineWidth = 1
+      ctx.stroke()
+
+      ctx.font = "bold 10px 'Segoe UI', -apple-system, sans-serif"
+      ctx.fillStyle = "#ffffff"
+      ctx.textAlign = "left"
+      ctx.textBaseline = "middle"
+      ctx.fillText("CLUSTER TYPES", legendX, legendY + 4)
+
+      ctx.font = "10px 'Segoe UI', -apple-system, sans-serif"
 
       legendItems.forEach((item, index) => {
-        const yPos = legendY + 20 + index * 20
-        ctx.shadowBlur = 6
+        const yPos = legendY + 24 + index * legendItemHeight
+        ctx.shadowBlur = 4
         ctx.shadowColor = item.color
         ctx.beginPath()
-        ctx.arc(legendX + 6, yPos, 5, 0, Math.PI * 2)
+        ctx.arc(legendX + 5, yPos, 4, 0, Math.PI * 2)
         ctx.fillStyle = item.color
         ctx.fill()
         ctx.shadowBlur = 0
-        ctx.fillStyle = "#e5e7eb"
-        ctx.fillText(item.label, legendX + 18, yPos + 4)
+        ctx.textBaseline = "middle"
+        ctx.fillStyle = "#94a3b8"
+        ctx.fillText(item.label, legendX + 16, yPos)
       })
 
       animationId = requestAnimationFrame(animate)
