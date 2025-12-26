@@ -1,12 +1,44 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { initialGraphData } from "@/lib/initial-graph-data"
 
 export const revalidate = 3600
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-
 export async function GET() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+  if (!supabaseUrl || !supabaseKey) {
+    return NextResponse.json({
+      nodes: initialGraphData.nodes.map((node) => ({
+        id: node.id,
+        label: node.label,
+        type: node.layer || "unknown",
+        group: node.cluster || node.stance || "default",
+        metadata: {
+          stance: node.stance,
+          cluster: node.cluster,
+          layer: node.layer,
+          emoji: node.emoji,
+          source: "initial",
+        },
+      })),
+      edges: initialGraphData.edges.map((edge) => ({
+        source: edge.source,
+        target: edge.target,
+        relation: edge.relation || "related",
+        weight: 1,
+      })),
+      liveFeed: [],
+      metadata: {
+        totalNodes: initialGraphData.nodes.length,
+        totalEdges: initialGraphData.edges.length,
+        lastUpdated: new Date().toISOString(),
+        dataSources: ["Initial data (Supabase not configured)"],
+      },
+    })
+  }
+
   try {
     const supabase = createClient(supabaseUrl, supabaseKey)
 
@@ -75,7 +107,34 @@ export async function GET() {
 
     return NextResponse.json(networkData)
   } catch (error) {
-    console.error("[v0] Error generating network data:", error)
-    return NextResponse.json({ error: "Failed to generate network data" }, { status: 500 })
+    console.error("[v0] Error generating network data, using fallback:", error)
+    return NextResponse.json({
+      nodes: initialGraphData.nodes.map((node) => ({
+        id: node.id,
+        label: node.label,
+        type: node.layer || "unknown",
+        group: node.cluster || node.stance || "default",
+        metadata: {
+          stance: node.stance,
+          cluster: node.cluster,
+          layer: node.layer,
+          emoji: node.emoji,
+          source: "fallback",
+        },
+      })),
+      edges: initialGraphData.edges.map((edge) => ({
+        source: edge.source,
+        target: edge.target,
+        relation: edge.relation || "related",
+        weight: 1,
+      })),
+      liveFeed: [],
+      metadata: {
+        totalNodes: initialGraphData.nodes.length,
+        totalEdges: initialGraphData.edges.length,
+        lastUpdated: new Date().toISOString(),
+        dataSources: ["Fallback data (database temporarily unavailable)"],
+      },
+    })
   }
 }
