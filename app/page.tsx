@@ -17,8 +17,47 @@ export default async function Page() {
   const supabase = createClient(supabaseUrl, supabaseKey)
 
   try {
-    const { data: dbNodes } = await supabase.from("network_nodes").select("*")
-    const { data: dbEdges } = await supabase.from("network_edges").select("*")
+    let { data: dbNodes } = await supabase.from("network_nodes").select("*")
+    let { data: dbEdges } = await supabase.from("network_edges").select("*")
+
+    if (!dbNodes || dbNodes.length === 0) {
+      console.log("[v0] 📝 Database is empty, seeding now...")
+
+      const serviceSupabase = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+
+      const nodesToInsert = initialGraphData.nodes.map((node) => ({
+        id: node.id,
+        label: node.label,
+        cluster: node.cluster,
+        layer: node.layer,
+        stance: node.stance,
+        emoji: node.emoji,
+        source: "initial",
+      }))
+
+      const batchSize = 50
+      for (let i = 0; i < nodesToInsert.length; i += batchSize) {
+        await serviceSupabase.from("network_nodes").insert(nodesToInsert.slice(i, i + batchSize))
+      }
+
+      const edgesToInsert = initialGraphData.edges.map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        relation: edge.relation,
+      }))
+
+      for (let i = 0; i < edgesToInsert.length; i += batchSize) {
+        await serviceSupabase.from("network_edges").insert(edgesToInsert.slice(i, i + batchSize))
+      }
+
+      console.log(`[v0] ✅ Seeded ${nodesToInsert.length} nodes and ${edgesToInsert.length} edges`)
+
+      const result = await supabase.from("network_nodes").select("*")
+      dbNodes = result.data
+      const edgeResult = await supabase.from("network_edges").select("*")
+      dbEdges = edgeResult.data
+    }
 
     if (dbNodes && dbNodes.length > 0) {
       console.log(`[v0] 📥 Loading ${dbNodes.length} nodes from database...`)
@@ -41,7 +80,7 @@ export default async function Page() {
       }
     }
   } catch (dbError) {
-    console.log("[v0] ⚠️ Database not available, using initial data")
+    console.log("[v0] ⚠️ Database error:", dbError)
   }
 
   console.log("[v0] 🔍 Validating initial graph data...")
