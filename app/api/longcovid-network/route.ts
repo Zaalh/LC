@@ -18,6 +18,12 @@ export async function GET() {
       .from("network_edges")
       .select("*")
 
+    const { data: liveFeed } = await supabase
+      .from("live_feed")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50)
+
     if (nodesError) throw nodesError
     if (edgesError) throw edgesError
 
@@ -40,6 +46,16 @@ export async function GET() {
         target: edge.target,
         relation: edge.relation || "related",
         weight: 1,
+      })),
+      liveFeed: (liveFeed || []).map((item) => ({
+        id: item.id,
+        timestamp: item.timestamp,
+        source: item.source,
+        type: item.type,
+        title: item.title,
+        description: item.description,
+        relatedNodeIds: item.related_node_ids,
+        url: item.url,
       })),
       metadata: {
         totalNodes: nodes?.length || 0,

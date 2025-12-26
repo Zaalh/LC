@@ -11,13 +11,15 @@ interface NetworkClientProps {
   discoveryMetadata?: DiscoveryMetadata | null
 }
 
-export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata }: NetworkClientProps) {
+export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata: initialDiscoveryMetadata }: NetworkClientProps) {
   const [graphData, setGraphData] = useState<GraphData>(initialGraphData)
   const [filteredGraphData, setFilteredGraphData] = useState<GraphData>(initialGraphData)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [isDiscovering, setIsDiscovering] = useState(false)
-  const [lastDiscovery, setLastDiscovery] = useState<string | null>(null)
+  const [discoveryMetadata, setDiscoveryMetadata] = useState<DiscoveryMetadata | null>(initialDiscoveryMetadata || null)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
+  const previousNodeCount = useRef(initialGraphData.nodes.length)
+  const previousEdgeCount = useRef(initialGraphData.edges.length)
 
   const runDiscovery = async () => {
     if (isDiscovering) return
@@ -31,7 +33,6 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
 
       if (result.success) {
         console.log(`[Client] Discovery complete: ${result.stats.nodesFound} new nodes, ${result.stats.edgesFound} new edges`)
-        setLastDiscovery(new Date().toISOString())
 
         const dataResponse = await fetch("/api/longcovid-network")
         const data = await dataResponse.json()
@@ -53,6 +54,22 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
               relation: e.relation,
             })),
           }
+
+          const newNodesCount = newGraphData.nodes.length - previousNodeCount.current
+          const newEdgesCount = newGraphData.edges.length - previousEdgeCount.current
+
+          setDiscoveryMetadata({
+            newNodesCount: Math.max(0, newNodesCount),
+            newEdgesCount: Math.max(0, newEdgesCount),
+            lastDiscovery: result.timestamp || new Date().toISOString(),
+            sources: result.sources || [],
+            liveFeed: data.liveFeed || [],
+            commitmentHash: discoveryMetadata?.commitmentHash,
+          })
+
+          previousNodeCount.current = newGraphData.nodes.length
+          previousEdgeCount.current = newGraphData.edges.length
+
           setGraphData(newGraphData)
           setFilteredGraphData(newGraphData)
         }

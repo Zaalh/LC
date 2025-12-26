@@ -566,7 +566,7 @@ export function NetworkSidebar({
           <div className="mt-3 pt-3 border-t border-[#2a2d3a]">
             <div className="flex items-center justify-between text-[10px]">
               <span className="text-slate-400">Update frequency:</span>
-              <span className="text-[#38bdf8] font-medium">60 min</span>
+              <span className="text-[#38bdf8] font-medium">5 min</span>
             </div>
           </div>
         </section>
@@ -595,10 +595,26 @@ export function NetworkSidebar({
                 <div>
                   <div className="text-[11px] text-slate-400">Total Nodes</div>
                   <div className="text-lg font-bold text-[#38bdf8] mt-1">{allNodes.length}</div>
+                  {discoveryMetadata?.newNodesCount !== undefined && discoveryMetadata.newNodesCount > 0 && (
+                    <div className="text-[9px] text-emerald-400">+{discoveryMetadata.newNodesCount} new</div>
+                  )}
                 </div>
                 <div>
                   <div className="text-[11px] text-slate-400">Connections</div>
                   <div className="text-lg font-bold text-[#38bdf8] mt-1">{allEdges.length}</div>
+                  {discoveryMetadata?.newEdgesCount !== undefined && discoveryMetadata.newEdgesCount > 0 && (
+                    <div className="text-[9px] text-emerald-400">+{discoveryMetadata.newEdgesCount} new</div>
+                  )}
+                </div>
+              </div>
+              <div className="mt-3 pt-3 border-t border-[#2a2d3a] grid grid-cols-2 gap-3 text-[11px]">
+                <div>
+                  <span className="text-slate-400">Visible: </span>
+                  <span className="text-white font-semibold">{filteredGraphData.nodes.length}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400">Visible: </span>
+                  <span className="text-white font-semibold">{filteredGraphData.edges.length}</span>
                 </div>
               </div>
             </div>
@@ -641,7 +657,7 @@ export function NetworkSidebar({
                   </div>
                 </div>
                 <span className="text-[9px] text-emerald-400/70 bg-emerald-500/10 px-2 py-0.5 rounded">
-                  Every 60 min
+                  Every 5 min
                 </span>
               </div>
               <div className="text-[11px] text-slate-400 leading-relaxed">
@@ -718,42 +734,6 @@ export function NetworkSidebar({
         </section>
       )}
 
-      {/* Live Indicators Section */}
-      <div className="mb-4">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">Live Indicators</div>
-          <div className="relative">
-            <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-            <div className="absolute inset-0 w-2 h-2 bg-emerald-500 rounded-full animate-ping"></div>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-[#1e2030] to-[#1a1c28] rounded-md p-3 border border-[#38bdf8]/20 mb-3">
-          <div className="text-[10px] text-[#38bdf8] uppercase tracking-wide mb-3 font-semibold">Network Overview</div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-[#13151f]/50 rounded p-2 border border-[#2a2d3a]">
-              <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-1">Total Nodes</div>
-              <div className="text-2xl font-bold text-white">{allNodes.length}</div>
-              <div className="text-[9px] text-emerald-400 mt-1">+{discoveryMetadata.newNodes} discovered</div>
-            </div>
-            <div className="bg-[#13151f]/50 rounded p-2 border border-[#2a2d3a]">
-              <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-1">Connections</div>
-              <div className="text-2xl font-bold text-white">{allEdges.length}</div>
-              <div className="text-[9px] text-emerald-400 mt-1">+{discoveryMetadata.newEdges} discovered</div>
-            </div>
-          </div>
-          <div className="mt-3 pt-3 border-t border-[#2a2d3a] grid grid-cols-2 gap-3 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Visible</span>
-              <span className="text-[#38bdf8] font-semibold">{filteredGraphData.nodes.length}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Visible</span>
-              <span className="text-[#38bdf8] font-semibold">{filteredGraphData.edges.length}</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
       <section>
         <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Long COVID Network</h3>
