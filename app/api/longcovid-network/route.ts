@@ -1,24 +1,28 @@
 import { NextResponse } from "next/server"
-import { getInitialGraphData } from "@/lib/initial-graph-data"
-import { autonomousDiscovery } from "@/lib/data-discovery"
+import { createClient } from "@supabase/supabase-js"
 
-export const revalidate = 3600 // Revalidate every hour
+export const revalidate = 3600
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
 export async function GET() {
   try {
-    // Get initial graph data
-    const initialData = getInitialGraphData()
+    const supabase = createClient(supabaseUrl, supabaseKey)
 
-    // Run autonomous discovery
-    const discoveredData = await autonomousDiscovery(initialData.nodes, initialData.edges)
+    const { data: nodes, error: nodesError } = await supabase
+      .from("network_nodes")
+      .select("*")
 
-    // Merge data
-    const allNodes = [...initialData.nodes, ...discoveredData.nodes]
-    const allEdges = [...initialData.edges, ...discoveredData.edges]
+    const { data: edges, error: edgesError } = await supabase
+      .from("network_edges")
+      .select("*")
 
-    // Format as network JSON
+    if (nodesError) throw nodesError
+    if (edgesError) throw edgesError
+
     const networkData = {
-      nodes: allNodes.map((node) => ({
+      nodes: (nodes || []).map((node) => ({
         id: node.id,
         label: node.label,
         type: node.layer || "unknown",
@@ -27,18 +31,19 @@ export async function GET() {
           stance: node.stance,
           cluster: node.cluster,
           layer: node.layer,
-          sources: node.sources || [],
+          emoji: node.emoji,
+          source: node.source,
         },
       })),
-      edges: allEdges.map((edge) => ({
-        source: edge.from,
-        target: edge.to,
+      edges: (edges || []).map((edge) => ({
+        source: edge.source,
+        target: edge.target,
         relation: edge.relation || "related",
-        weight: edge.weight || 1,
+        weight: 1,
       })),
       metadata: {
-        totalNodes: allNodes.length,
-        totalEdges: allEdges.length,
+        totalNodes: nodes?.length || 0,
+        totalEdges: edges?.length || 0,
         lastUpdated: new Date().toISOString(),
         dataSources: [
           "NIH RECOVER",
