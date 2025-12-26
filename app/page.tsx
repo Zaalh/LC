@@ -7,14 +7,14 @@ import { createClient } from "@supabase/supabase-js"
 
 export const dynamic = "force-dynamic"
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
-
 export default async function Page() {
   let cdcMetadata = null
   let enrichedGraphData = initialGraphData
   let discoveryMetadata: DiscoveryMetadata | null = null
   let liveFeedData: any[] = []
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
   if (!supabaseUrl || !supabaseKey) {
     console.log("[v0] Supabase not configured, using initial graph data")
@@ -36,40 +36,45 @@ export default async function Page() {
     if (!dbNodes || dbNodes.length === 0) {
       console.log("[v0] 📝 Database is empty, seeding now...")
 
-      const serviceSupabase = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+      const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+      if (!serviceRoleKey) {
+        console.log("[v0] ⚠️ Service role key not available, skipping database seeding")
+      } else {
+        const serviceSupabase = createClient(supabaseUrl, serviceRoleKey)
 
-      const nodesToInsert = initialGraphData.nodes.map((node) => ({
-        id: node.id,
-        label: node.label,
-        cluster: node.cluster,
-        layer: node.layer,
-        stance: node.stance,
-        emoji: node.emoji,
-        source: "initial",
-      }))
+        const nodesToInsert = initialGraphData.nodes.map((node) => ({
+          id: node.id,
+          label: node.label,
+          cluster: node.cluster,
+          layer: node.layer,
+          stance: node.stance,
+          emoji: node.emoji,
+          source: "initial",
+        }))
 
-      const batchSize = 50
-      for (let i = 0; i < nodesToInsert.length; i += batchSize) {
-        await serviceSupabase.from("network_nodes").insert(nodesToInsert.slice(i, i + batchSize))
+        const batchSize = 50
+        for (let i = 0; i < nodesToInsert.length; i += batchSize) {
+          await serviceSupabase.from("network_nodes").insert(nodesToInsert.slice(i, i + batchSize))
+        }
+
+        const edgesToInsert = initialGraphData.edges.map((edge) => ({
+          id: edge.id,
+          source: edge.source,
+          target: edge.target,
+          relation: edge.relation,
+        }))
+
+        for (let i = 0; i < edgesToInsert.length; i += batchSize) {
+          await serviceSupabase.from("network_edges").insert(edgesToInsert.slice(i, i + batchSize))
+        }
+
+        console.log(`[v0] ✅ Seeded ${nodesToInsert.length} nodes and ${edgesToInsert.length} edges`)
+
+        const result = await supabase.from("network_nodes").select("*")
+        dbNodes = result.data
+        const edgeResult = await supabase.from("network_edges").select("*")
+        dbEdges = edgeResult.data
       }
-
-      const edgesToInsert = initialGraphData.edges.map((edge) => ({
-        id: edge.id,
-        source: edge.source,
-        target: edge.target,
-        relation: edge.relation,
-      }))
-
-      for (let i = 0; i < edgesToInsert.length; i += batchSize) {
-        await serviceSupabase.from("network_edges").insert(edgesToInsert.slice(i, i + batchSize))
-      }
-
-      console.log(`[v0] ✅ Seeded ${nodesToInsert.length} nodes and ${edgesToInsert.length} edges`)
-
-      const result = await supabase.from("network_nodes").select("*")
-      dbNodes = result.data
-      const edgeResult = await supabase.from("network_edges").select("*")
-      dbEdges = edgeResult.data
     }
 
     if (dbNodes && dbNodes.length > 0) {
