@@ -4,6 +4,42 @@ import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import type { GraphData } from "./types"
 
+const clusterColors: Record<string, string> = {
+  "Symptoms": "#f43f5e",
+  "Research Areas": "#10b981",
+  "Biomedical Mechanisms": "#a855f7",
+  "Treatments": "#3b82f6",
+  "Data Sources": "#eab308",
+  "Medical Experts": "#06b6d4",
+  "Healthcare Institutions": "#f59e0b",
+  "Patient Advocacy": "#ec4899",
+  "Policy Makers": "#8b5cf6",
+  "Comorbidities & Overlaps": "#14b8a6",
+  "Symptom Clusters": "#fb7185",
+  "Biomarkers": "#22d3ee",
+  "Guidelines & Definitions": "#a3e635",
+  "Trials & Interventions": "#60a5fa",
+  "Trial Registries": "#c084fc",
+}
+
+const clusterSizes: Record<string, number> = {
+  "Symptoms": 9,
+  "Research Areas": 10,
+  "Biomedical Mechanisms": 14,
+  "Treatments": 10,
+  "Data Sources": 8,
+  "Medical Experts": 11,
+  "Healthcare Institutions": 12,
+  "Patient Advocacy": 10,
+  "Policy Makers": 12,
+  "Comorbidities & Overlaps": 10,
+  "Symptom Clusters": 11,
+  "Biomarkers": 9,
+  "Guidelines & Definitions": 10,
+  "Trials & Interventions": 9,
+  "Trial Registries": 9,
+}
+
 export function NetworkGraph({
   graphData,
   onNodeSelect,
@@ -71,22 +107,28 @@ export function NetworkGraph({
     const centerY = canvas.height / dpr / 2
 
     const clusterPositions: Record<string, { x: number; y: number }> = {
-      "Medical Experts": { x: centerX - 300, y: centerY - 250 },
-      "Long COVID Patients": { x: centerX + 300, y: centerY - 250 },
-      "Healthcare Institutions": { x: centerX - 300, y: centerY + 100 },
-      "Policy Makers": { x: centerX, y: centerY - 350 },
-      Symptoms: { x: centerX - 150, y: centerY - 50 },
-      "Research Areas": { x: centerX + 150, y: centerY },
-      Treatments: { x: centerX + 300, y: centerY + 100 },
-      "Media & Commentators": { x: centerX, y: centerY + 300 },
+      "Symptoms": { x: centerX - 200, y: centerY - 100 },
+      "Research Areas": { x: centerX + 200, y: centerY - 50 },
       "Biomedical Mechanisms": { x: centerX, y: centerY + 150 },
+      "Treatments": { x: centerX + 300, y: centerY + 100 },
+      "Data Sources": { x: centerX - 350, y: centerY + 200 },
+      "Medical Experts": { x: centerX - 300, y: centerY - 250 },
+      "Healthcare Institutions": { x: centerX + 300, y: centerY - 200 },
+      "Patient Advocacy": { x: centerX - 100, y: centerY + 300 },
+      "Policy Makers": { x: centerX, y: centerY - 350 },
+      "Comorbidities & Overlaps": { x: centerX + 150, y: centerY + 250 },
+      "Symptom Clusters": { x: centerX - 350, y: centerY },
+      "Biomarkers": { x: centerX + 350, y: centerY },
+      "Guidelines & Definitions": { x: centerX - 200, y: centerY - 300 },
+      "Trials & Interventions": { x: centerX + 200, y: centerY + 300 },
+      "Trial Registries": { x: centerX + 350, y: centerY - 100 },
     }
 
     graphData.nodes.forEach((node) => {
       if (!node.x || !node.y) {
         const clusterPos = clusterPositions[node.cluster] || { x: centerX, y: centerY }
         const angle = Math.random() * 2 * Math.PI
-        const dist = Math.random() * 60
+        const dist = Math.random() * 80
         node.x = clusterPos.x + Math.cos(angle) * dist
         node.y = clusterPos.y + Math.sin(angle) * dist
         node.vx = 0
@@ -233,31 +275,8 @@ export function NetworkGraph({
               )
             : false
 
-        let color = "#64748b"
-        let size = 10
-
-        if (node.layer === "mechanisms") {
-          color = "#a855f7"
-          size = 13
-        } else if (node.stance === "researcher") {
-          color = "#38bdf8"
-          size = 12
-        } else if (node.stance === "advocacy" || node.stance === "research") {
-          color = "#a78bfa"
-          size = 11
-        } else if (node.stance === "treatment" || node.stance === "research-funding" || node.stance === "policy") {
-          color = "#fbbf24"
-          size = 12
-        } else if (node.stance === "mechanism") {
-          color = "#22c55e"
-          size = 10
-        } else if (node.stance === "symptom") {
-          color = "#ef4444"
-          size = 9
-        } else {
-          color = "#94a3b8"
-          size = 9
-        }
+        const color = clusterColors[node.cluster] || "#64748b"
+        let size = clusterSizes[node.cluster] || 10
 
         if (isSelected && focusMode) size += 6
         else if (isHovered || isSelected) size += 4
@@ -296,22 +315,21 @@ export function NetworkGraph({
         ctx.lineWidth = isHovered || isSelected ? 2.5 : 2
         ctx.stroke()
 
-        if (node.layer === "mechanisms") {
+        if (node.cluster === "Biomedical Mechanisms") {
           ctx.font = "bold 14px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
           ctx.textAlign = "center"
           ctx.textBaseline = "middle"
           ctx.fillStyle = "#ffffff"
-          ctx.letterSpacing = "0px"
 
-          let emoji = "🧬"
-          if (node.id.includes("dysautonomia")) emoji = "🫀"
-          else if (node.id.includes("microclots")) emoji = "🩸"
-          else if (node.id.includes("mcas")) emoji = "⚡"
-          else if (node.id.includes("hypermobility")) emoji = "🦴"
-          else if (node.id.includes("autoimmunity")) emoji = "🎯"
-          else if (node.id.includes("immune_dysreg")) emoji = "🛡️"
+          let emoji = "M"
+          if (node.id.includes("dysautonomia")) emoji = "D"
+          else if (node.id.includes("microclots")) emoji = "C"
+          else if (node.id.includes("mcas")) emoji = "H"
+          else if (node.id.includes("hypermobility")) emoji = "E"
+          else if (node.id.includes("autoimmunity")) emoji = "A"
+          else if (node.id.includes("immune_dysreg")) emoji = "I"
 
-          ctx.fillText(emoji, node.x!, node.y!)
+          ctx.fillText(emoji, node.x!, node.y! + 1)
         }
 
         ctx.globalAlpha = 1
@@ -325,15 +343,13 @@ export function NetworkGraph({
         ctx.globalAlpha = nodeOpacity
 
         const showLabel = true
-        const size = isHovered || isSelected ? 16 : false ? 13 : 10
+        const size = isHovered || isSelected ? 16 : 10
 
         if (showLabel) {
           ctx.font =
             isHovered || isSelected
               ? "bold 14px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
-              : false
-                ? "600 12px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
-                : "11px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
+              : "11px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
           ctx.textAlign = "center"
           ctx.textBaseline = "top"
 
@@ -373,20 +389,13 @@ export function NetworkGraph({
           ctx.fill()
           ctx.globalAlpha = nodeOpacity
 
-          let labelColor = "#64748b"
-          if (node.layer === "mechanisms") labelColor = "#a855f7"
-          else if (node.stance === "researcher") labelColor = "#38bdf8"
-          else if (node.stance === "advocacy" || node.stance === "research") labelColor = "#a78bfa"
-          else if (node.stance === "treatment" || node.stance === "research-funding" || node.stance === "policy")
-            labelColor = "#fbbf24"
-          else if (node.stance === "mechanism") labelColor = "#22c55e"
-          else if (node.stance === "symptom") labelColor = "#ef4444"
+          const labelColor = clusterColors[node.cluster] || "#64748b"
 
           ctx.strokeStyle = isHovered || isSelected ? labelColor : `${labelColor}cc`
           ctx.lineWidth = isHovered || isSelected ? 1.8 : 1
           ctx.stroke()
 
-          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : false ? "#f0f0f0" : "#cbd5e1"
+          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : "#cbd5e1"
           ctx.fillText(text, node.x!, labelY + 4)
         }
 
@@ -394,85 +403,45 @@ export function NetworkGraph({
       })
 
       const legendX = 20
-      const legendY = canvas.height / dpr - 160
+      const legendY = canvas.height / dpr - 200
 
       ctx.fillStyle = "rgba(19, 21, 31, 0.95)"
-      ctx.fillRect(legendX - 10, legendY - 10, 260, 170)
+      ctx.fillRect(legendX - 10, legendY - 10, 220, 210)
       ctx.strokeStyle = "#2a2d3a"
       ctx.lineWidth = 1
-      ctx.strokeRect(legendX - 10, legendY - 10, 260, 170)
+      ctx.strokeRect(legendX - 10, legendY - 10, 220, 210)
 
       ctx.font = "bold 11px sans-serif"
       ctx.fillStyle = "#ffffff"
       ctx.textAlign = "left"
-      ctx.fillText("Node Types", legendX, legendY)
+      ctx.fillText("Cluster Types", legendX, legendY)
 
       ctx.font = "10px sans-serif"
 
-      ctx.shadowBlur = 6
-      ctx.shadowColor = "#38bdf8"
-      ctx.beginPath()
-      ctx.arc(legendX + 6, legendY + 22, 5, 0, Math.PI * 2)
-      ctx.fillStyle = "#38bdf8"
-      ctx.fill()
-      ctx.shadowBlur = 0
-      ctx.fillStyle = "#e5e7eb"
-      ctx.fillText("Researchers & Medical Experts", legendX + 18, legendY + 26)
+      const legendItems = [
+        { label: "Symptoms", color: clusterColors["Symptoms"] },
+        { label: "Biomedical Mechanisms", color: clusterColors["Biomedical Mechanisms"] },
+        { label: "Research Areas", color: clusterColors["Research Areas"] },
+        { label: "Treatments", color: clusterColors["Treatments"] },
+        { label: "Medical Experts", color: clusterColors["Medical Experts"] },
+        { label: "Healthcare Institutions", color: clusterColors["Healthcare Institutions"] },
+        { label: "Policy Makers", color: clusterColors["Policy Makers"] },
+        { label: "Patient Advocacy", color: clusterColors["Patient Advocacy"] },
+        { label: "Comorbidities", color: clusterColors["Comorbidities & Overlaps"] },
+      ]
 
-      ctx.shadowBlur = 6
-      ctx.shadowColor = "#a78bfa"
-      ctx.beginPath()
-      ctx.arc(legendX + 6, legendY + 42, 5, 0, Math.PI * 2)
-      ctx.fillStyle = "#a78bfa"
-      ctx.fill()
-      ctx.shadowBlur = 0
-      ctx.fillStyle = "#e5e7eb"
-      ctx.fillText("Patient Advocacy & Support", legendX + 18, legendY + 46)
-
-      ctx.shadowBlur = 6
-      ctx.shadowColor = "#fbbf24"
-      ctx.beginPath()
-      ctx.arc(legendX + 6, legendY + 62, 5, 0, Math.PI * 2)
-      ctx.fillStyle = "#fbbf24"
-      ctx.fill()
-      ctx.shadowBlur = 0
-      ctx.fillStyle = "#e5e7eb"
-      ctx.fillText("Institutions & Government", legendX + 18, legendY + 66)
-
-      ctx.shadowBlur = 6
-      ctx.shadowColor = "#22c55e"
-      ctx.beginPath()
-      ctx.arc(legendX + 6, legendY + 82, 5, 0, Math.PI * 2)
-      ctx.fillStyle = "#22c55e"
-      ctx.fill()
-      ctx.shadowBlur = 0
-      ctx.fillStyle = "#e5e7eb"
-      ctx.fillText("Research Focus Areas", legendX + 18, legendY + 86)
-
-      ctx.shadowBlur = 6
-      ctx.shadowColor = "#ef4444"
-      ctx.beginPath()
-      ctx.arc(legendX + 6, legendY + 102, 5, 0, Math.PI * 2)
-      ctx.fillStyle = "#ef4444"
-      ctx.fill()
-      ctx.shadowBlur = 0
-      ctx.fillStyle = "#e5e7eb"
-      ctx.fillText("Symptoms", legendX + 18, legendY + 106)
-
-      ctx.font = "bold 10px sans-serif"
-      ctx.fillStyle = "#a855f7"
-      ctx.fillText("Mechanisms:", legendX, legendY + 126)
-
-      ctx.font = "10px sans-serif"
-      ctx.shadowBlur = 8
-      ctx.shadowColor = "#a855f7"
-      ctx.beginPath()
-      ctx.arc(legendX + 6, legendY + 142, 6, 0, Math.PI * 2)
-      ctx.fillStyle = "#a855f7"
-      ctx.fill()
-      ctx.shadowBlur = 0
-      ctx.fillStyle = "#e5e7eb"
-      ctx.fillText("Immune, Auto, POTS, Clots, MCAS, EDS", legendX + 18, legendY + 146)
+      legendItems.forEach((item, index) => {
+        const yPos = legendY + 20 + index * 20
+        ctx.shadowBlur = 6
+        ctx.shadowColor = item.color
+        ctx.beginPath()
+        ctx.arc(legendX + 6, yPos, 5, 0, Math.PI * 2)
+        ctx.fillStyle = item.color
+        ctx.fill()
+        ctx.shadowBlur = 0
+        ctx.fillStyle = "#e5e7eb"
+        ctx.fillText(item.label, legendX + 18, yPos + 4)
+      })
 
       animationId = requestAnimationFrame(animate)
     }
@@ -565,9 +534,6 @@ export function NetworkGraph({
         <button
           onClick={() => {
             setFocusMode(!focusMode)
-            if (!focusMode && !selectedNode) {
-              // Enable focus mode but no node selected - show hint
-            }
           }}
           className={`px-3 py-1.5 rounded text-[11px] font-medium transition-colors ${
             focusMode
@@ -591,7 +557,7 @@ export function NetworkGraph({
         )}
       </div>
       <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#13151f]/90 border border-[#2a2d3a] rounded px-4 py-2 text-[11px] text-slate-400">
-        Long COVID Research Network • {graphData.nodes.length} nodes • {graphData.edges.length} connections
+        Long COVID Research Network | {graphData.nodes.length} nodes | {graphData.edges.length} connections
       </div>
       {selectedNode && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#13151f]/95 border border-[#38bdf8] rounded px-4 py-2 text-[11px] text-white">

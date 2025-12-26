@@ -4,37 +4,44 @@ import { useState, useEffect, useMemo } from "react"
 import type { GraphData, CDCRecord, CovidStats, CDCMetadata, DiscoveryMetadata, DataSourceType, LiveFeedItem } from "./types"
 import { dataSources } from "@/lib/data-sources"
 
-const layerColors: Record<string, string> = {
-  medical: "#06b6d4",
-  institutions: "#f59e0b",
-  government: "#8b5cf6",
-  patients: "#a78bfa",
-  advocacy: "#ec4899",
-  symptoms: "#f43f5e",
-  research: "#10b981",
-  treatments: "#3b82f6",
-  media: "#6b7280",
-  data: "#ec4899",
-  mechanisms: "#a855f7",
-  "data-source": "#eab308",
-  comorbidities: "#14b8a6",
+const clusterColors: Record<string, string> = {
+  "Symptoms": "#f43f5e",
+  "Research Areas": "#10b981",
+  "Biomedical Mechanisms": "#a855f7",
+  "Treatments": "#3b82f6",
+  "Data Sources": "#eab308",
+  "Medical Experts": "#06b6d4",
+  "Healthcare Institutions": "#f59e0b",
+  "Patient Advocacy": "#ec4899",
+  "Policy Makers": "#8b5cf6",
+  "Comorbidities & Overlaps": "#14b8a6",
+  "Symptom Clusters": "#fb7185",
+  "Biomarkers": "#22d3ee",
+  "Guidelines & Definitions": "#a3e635",
+  "Trials & Interventions": "#60a5fa",
+  "Trial Registries": "#c084fc",
 }
 
-const layerLabels: Record<string, string> = {
-  symptoms: "Symptoms",
-  research: "Research",
-  mechanisms: "Mechanisms",
-  treatments: "Treatments",
-  media: "Media",
-  data: "Live Data",
-  "data-source": "Data Sources",
-  patients: "Patients",
-  medical: "Medical",
-  government: "Government",
-  advocacy: "Advocacy",
-  institutions: "Institutions",
-  comorbidities: "Comorbidities",
-}
+const primaryClusters = [
+  "Symptoms",
+  "Research Areas",
+  "Biomedical Mechanisms",
+  "Treatments",
+  "Data Sources",
+]
+
+const secondaryClusters = [
+  "Medical Experts",
+  "Healthcare Institutions",
+  "Patient Advocacy",
+  "Policy Makers",
+  "Comorbidities & Overlaps",
+  "Symptom Clusters",
+  "Biomarkers",
+  "Guidelines & Definitions",
+  "Trials & Interventions",
+  "Trial Registries",
+]
 
 interface NetworkSidebarProps {
   fullGraphData: GraphData
@@ -57,9 +64,9 @@ export function NetworkSidebar({
   liveFeed = [],
   selectedNodeId,
 }: NetworkSidebarProps) {
-  const [activeLayers, setActiveLayers] = useState<Set<string>>(
-    new Set(["symptoms", "research", "mechanisms", "treatments", "media", "data", "data-source", "medical", "institutions", "government", "patients", "advocacy", "comorbidities"]),
-  )
+  const allClusters = [...primaryClusters, ...secondaryClusters]
+
+  const [activeClusters, setActiveClusters] = useState<Set<string>>(new Set(allClusters))
 
   const [activeDataSourceTypes, setActiveDataSourceTypes] = useState<Set<DataSourceType>>(
     new Set(["social-media", "cohort-registry", "omics-genetics", "clinical-review"]),
@@ -79,47 +86,33 @@ export function NetworkSidebar({
     const nodes = fullGraphData.nodes
     const edges = fullGraphData.edges
 
-    const layerCounts: Record<string, number> = {}
-    const stanceCounts: Record<string, number> = {}
-    const relationCounts: Record<string, number> = {}
+    const clusterCounts: Record<string, number> = {}
 
     nodes.forEach(node => {
-      layerCounts[node.layer] = (layerCounts[node.layer] || 0) + 1
-      if (node.stance) {
-        stanceCounts[node.stance] = (stanceCounts[node.stance] || 0) + 1
-      }
-    })
-
-    edges.forEach(edge => {
-      relationCounts[edge.relation] = (relationCounts[edge.relation] || 0) + 1
+      clusterCounts[node.cluster] = (clusterCounts[node.cluster] || 0) + 1
     })
 
     const avgConnections = nodes.length > 0 ? (edges.length * 2 / nodes.length).toFixed(1) : "0"
 
-    const symptomNodes = nodes.filter(n => n.layer === "symptoms")
-    const mechanismNodes = nodes.filter(n => n.layer === "mechanisms")
-    const treatmentNodes = nodes.filter(n => n.layer === "treatments")
-    const researchNodes = nodes.filter(n => n.layer === "research")
-
     return {
       totalNodes: nodes.length,
       totalEdges: edges.length,
-      layerCounts,
-      stanceCounts,
-      relationCounts,
+      clusterCounts,
       avgConnections,
-      symptomCount: symptomNodes.length,
-      mechanismCount: mechanismNodes.length,
-      treatmentCount: treatmentNodes.length,
-      researchCount: researchNodes.length,
+      symptomCount: clusterCounts["Symptoms"] || 0,
+      mechanismCount: clusterCounts["Biomedical Mechanisms"] || 0,
+      treatmentCount: clusterCounts["Treatments"] || 0,
+      researchCount: clusterCounts["Research Areas"] || 0,
+      expertCount: clusterCounts["Medical Experts"] || 0,
+      institutionCount: clusterCounts["Healthcare Institutions"] || 0,
     }
   }, [fullGraphData])
 
   useEffect(() => {
     const filteredData: GraphData = {
       nodes: fullGraphData.nodes.filter((node) => {
-        if (!activeLayers.has(node.layer)) return false
-        if (node.layer === "data-source" && node.dataSourceType) {
+        if (!activeClusters.has(node.cluster)) return false
+        if (node.cluster === "Data Sources" && node.dataSourceType) {
           return activeDataSourceTypes.has(node.dataSourceType)
         }
         return true
@@ -128,29 +121,29 @@ export function NetworkSidebar({
         const sourceNode = fullGraphData.nodes.find((n) => n.id === edge.source)
         const targetNode = fullGraphData.nodes.find((n) => n.id === edge.target)
         if (!sourceNode || !targetNode) return false
-        const sourceVisible = activeLayers.has(sourceNode.layer)
-        const targetVisible = activeLayers.has(targetNode.layer)
+        const sourceVisible = activeClusters.has(sourceNode.cluster)
+        const targetVisible = activeClusters.has(targetNode.cluster)
         const sourceDataSourceVisible =
-          sourceNode.layer !== "data-source" ||
+          sourceNode.cluster !== "Data Sources" ||
           !sourceNode.dataSourceType ||
           activeDataSourceTypes.has(sourceNode.dataSourceType)
         const targetDataSourceVisible =
-          targetNode.layer !== "data-source" ||
+          targetNode.cluster !== "Data Sources" ||
           !targetNode.dataSourceType ||
           activeDataSourceTypes.has(targetNode.dataSourceType)
         return sourceVisible && targetVisible && sourceDataSourceVisible && targetDataSourceVisible
       }),
     }
     onFilteredDataChange(filteredData)
-  }, [activeLayers, activeDataSourceTypes, fullGraphData, onFilteredDataChange])
+  }, [activeClusters, activeDataSourceTypes, fullGraphData, onFilteredDataChange])
 
-  const toggleLayer = (layer: string) => {
-    setActiveLayers((prev) => {
+  const toggleCluster = (cluster: string) => {
+    setActiveClusters((prev) => {
       const next = new Set(prev)
-      if (next.has(layer)) {
-        next.delete(layer)
+      if (next.has(cluster)) {
+        next.delete(cluster)
       } else {
-        next.add(layer)
+        next.add(cluster)
       }
       return next
     })
@@ -170,8 +163,8 @@ export function NetworkSidebar({
 
   const filteredGraphData: GraphData = useMemo(() => ({
     nodes: fullGraphData.nodes.filter((node) => {
-      if (!activeLayers.has(node.layer)) return false
-      if (node.layer === "data-source" && node.dataSourceType) {
+      if (!activeClusters.has(node.cluster)) return false
+      if (node.cluster === "Data Sources" && node.dataSourceType) {
         return activeDataSourceTypes.has(node.dataSourceType)
       }
       return true
@@ -180,19 +173,19 @@ export function NetworkSidebar({
       const sourceNode = fullGraphData.nodes.find((n) => n.id === edge.source)
       const targetNode = fullGraphData.nodes.find((n) => n.id === edge.target)
       if (!sourceNode || !targetNode) return false
-      const sourceVisible = activeLayers.has(sourceNode.layer)
-      const targetVisible = activeLayers.has(targetNode.layer)
+      const sourceVisible = activeClusters.has(sourceNode.cluster)
+      const targetVisible = activeClusters.has(targetNode.cluster)
       const sourceDataSourceVisible =
-        sourceNode.layer !== "data-source" ||
+        sourceNode.cluster !== "Data Sources" ||
         !sourceNode.dataSourceType ||
         activeDataSourceTypes.has(sourceNode.dataSourceType)
       const targetDataSourceVisible =
-        targetNode.layer !== "data-source" ||
+        targetNode.cluster !== "Data Sources" ||
         !targetNode.dataSourceType ||
         activeDataSourceTypes.has(targetNode.dataSourceType)
       return sourceVisible && targetVisible && sourceDataSourceVisible && targetDataSourceVisible
     }),
-  }), [activeLayers, activeDataSourceTypes, fullGraphData])
+  }), [activeClusters, activeDataSourceTypes, fullGraphData])
 
   const selectedNode = selectedNodeId ? fullGraphData.nodes.find((n) => n.id === selectedNodeId) : null
   const selectedNodeConnections = selectedNode
@@ -204,6 +197,7 @@ export function NetworkSidebar({
           const neighbor = fullGraphData.nodes.find((n) => n.id === neighborId)
           return {
             neighbor: neighbor?.label || neighborId,
+            neighborCluster: neighbor?.cluster || "Unknown",
             relation: edge.relation,
             evidenceLevel: edge.evidenceLevel || "unknown",
             weight: edge.weight || 1,
@@ -243,7 +237,7 @@ export function NetworkSidebar({
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2 mb-4">
+        <div className="grid grid-cols-3 gap-2 mb-4">
           <div className="text-center p-2 bg-[#1a1d29]/60 rounded border border-[#2a2d3a]">
             <div className="text-lg font-bold text-rose-400">{networkStats.symptomCount}</div>
             <div className="text-[8px] text-slate-500 uppercase">Symptoms</div>
@@ -259,6 +253,14 @@ export function NetworkSidebar({
           <div className="text-center p-2 bg-[#1a1d29]/60 rounded border border-[#2a2d3a]">
             <div className="text-lg font-bold text-emerald-400">{networkStats.researchCount}</div>
             <div className="text-[8px] text-slate-500 uppercase">Research</div>
+          </div>
+          <div className="text-center p-2 bg-[#1a1d29]/60 rounded border border-[#2a2d3a]">
+            <div className="text-lg font-bold text-cyan-400">{networkStats.expertCount}</div>
+            <div className="text-[8px] text-slate-500 uppercase">Experts</div>
+          </div>
+          <div className="text-center p-2 bg-[#1a1d29]/60 rounded border border-[#2a2d3a]">
+            <div className="text-lg font-bold text-amber-400">{networkStats.institutionCount}</div>
+            <div className="text-[8px] text-slate-500 uppercase">Institutions</div>
           </div>
         </div>
 
@@ -288,15 +290,9 @@ export function NetworkSidebar({
               <div className="flex items-center gap-2 mb-2">
                 <span
                   className="w-2.5 h-2.5 rounded-full"
-                  style={{ backgroundColor: layerColors[selectedNode.layer] || "#6b7280" }}
+                  style={{ backgroundColor: clusterColors[selectedNode.cluster] || "#6b7280" }}
                 ></span>
-                <span className="text-[10px] text-cyan-400 uppercase tracking-wide">{selectedNode.layer}</span>
-                {selectedNode.stance && (
-                  <>
-                    <span className="text-slate-600">|</span>
-                    <span className="text-[10px] text-slate-400">{selectedNode.stance}</span>
-                  </>
-                )}
+                <span className="text-[10px] text-cyan-400 uppercase tracking-wide">{selectedNode.cluster}</span>
               </div>
               {selectedNode.evidenceSummary && (
                 <div className="text-[11px] text-slate-300 mb-2 leading-relaxed">{selectedNode.evidenceSummary}</div>
@@ -315,12 +311,12 @@ export function NetworkSidebar({
                 </div>
                 <div className="space-y-2 max-h-48 overflow-y-auto">
                   {selectedNodeConnections.slice(0, 8).map((conn, idx) => (
-                    <div key={idx} className="text-[11px] border-l-2 border-cyan-500/30 pl-2">
+                    <div key={idx} className="text-[11px] border-l-2 pl-2" style={{ borderColor: clusterColors[conn.neighborCluster] || "#38bdf8" }}>
                       <div className="text-white font-medium">{conn.neighbor}</div>
                       <div className="text-slate-400 flex items-center gap-1.5 flex-wrap">
                         <span className="text-cyan-400">{conn.relation}</span>
                         <span className="text-slate-600">|</span>
-                        <span className="text-emerald-400">{conn.evidenceLevel}</span>
+                        <span style={{ color: clusterColors[conn.neighborCluster] || "#94a3b8" }}>{conn.neighborCluster}</span>
                       </div>
                     </div>
                   ))}
@@ -393,11 +389,11 @@ export function NetworkSidebar({
               >
                 <div className="flex items-start gap-2">
                   <span className="text-sm mt-0.5 flex-shrink-0">
-                    {item.type === "treatment" && "💊"}
-                    {item.type === "symptom" && "🩺"}
-                    {item.type === "research" && "🔬"}
-                    {item.type === "biomarker" && "🧬"}
-                    {item.type === "advocacy" && "👥"}
+                    {item.type === "treatment" && "Tx"}
+                    {item.type === "symptom" && "Sx"}
+                    {item.type === "research" && "Rx"}
+                    {item.type === "biomarker" && "Bm"}
+                    {item.type === "advocacy" && "Ad"}
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="text-[11px] text-white font-medium leading-tight">{item.title}</div>
@@ -424,40 +420,40 @@ export function NetworkSidebar({
       )}
 
       <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded-lg p-4">
-        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Network Layers</h4>
+        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Network Clusters</h4>
         <div className="space-y-2">
-          {["symptoms", "research", "mechanisms", "treatments", "media", "data", "data-source"].map((layer) => (
-            <label key={layer} className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:bg-[#1a1d29] p-1.5 rounded transition-colors">
+          {primaryClusters.map((cluster) => (
+            <label key={cluster} className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:bg-[#1a1d29] p-1.5 rounded transition-colors">
               <input
                 type="checkbox"
-                checked={activeLayers.has(layer)}
-                onChange={() => toggleLayer(layer)}
+                checked={activeClusters.has(cluster)}
+                onChange={() => toggleCluster(cluster)}
                 className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
               />
-              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: layerColors[layer] }}></span>
-              <span className="text-slate-400 flex-1">{layerLabels[layer]}</span>
+              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: clusterColors[cluster] }}></span>
+              <span className="text-slate-400 flex-1">{cluster}</span>
               <span className="text-[10px] text-slate-600 bg-[#1a1d29] px-1.5 py-0.5 rounded">
-                {networkStats.layerCounts[layer] || 0}
+                {networkStats.clusterCounts[cluster] || 0}
               </span>
             </label>
           ))}
 
           <div className="border-t border-[#2a2d3a] my-2 pt-2">
-            <div className="text-[9px] text-slate-500 uppercase tracking-wider mb-2">Additional Layers</div>
+            <div className="text-[9px] text-slate-500 uppercase tracking-wider mb-2">Additional Clusters</div>
           </div>
 
-          {["patients", "medical", "government", "advocacy", "institutions", "comorbidities"].map((layer) => (
-            <label key={layer} className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:bg-[#1a1d29] p-1.5 rounded transition-colors">
+          {secondaryClusters.map((cluster) => (
+            <label key={cluster} className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:bg-[#1a1d29] p-1.5 rounded transition-colors">
               <input
                 type="checkbox"
-                checked={activeLayers.has(layer)}
-                onChange={() => toggleLayer(layer)}
+                checked={activeClusters.has(cluster)}
+                onChange={() => toggleCluster(cluster)}
                 className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
               />
-              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: layerColors[layer] }}></span>
-              <span className="text-slate-400 flex-1">{layerLabels[layer]}</span>
+              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: clusterColors[cluster] }}></span>
+              <span className="text-slate-400 flex-1 text-[10px]">{cluster}</span>
               <span className="text-[10px] text-slate-600 bg-[#1a1d29] px-1.5 py-0.5 rounded">
-                {networkStats.layerCounts[layer] || 0}
+                {networkStats.clusterCounts[cluster] || 0}
               </span>
             </label>
           ))}
@@ -624,8 +620,8 @@ export function NetworkSidebar({
             <div className="text-slate-500">Scan interval</div>
           </div>
           <div className="bg-[#1a1d29]/50 rounded p-2 text-center">
-            <div className="text-emerald-400 font-bold">7+</div>
-            <div className="text-slate-500">Data sources</div>
+            <div className="text-emerald-400 font-bold">15</div>
+            <div className="text-slate-500">Clusters</div>
           </div>
         </div>
       </section>
@@ -651,7 +647,7 @@ export function NetworkSidebar({
       {discoveryMetadata?.commitmentHash && (
         <section className="bg-[#0d0e14] border border-amber-500/30 rounded-lg p-4">
           <h3 className="text-amber-400 font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span>&#9878;</span>
+            <span>*</span>
             Evidence Authentication
           </h3>
           <div className="text-[11px] text-slate-400 leading-relaxed mb-3">
