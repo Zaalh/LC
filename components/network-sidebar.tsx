@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
-import type { GraphData, CDCRecord, CovidStats, CDCMetadata, DiscoveryMetadata, DataSourceType, LiveFeedItem } from "./types"
+import type { GraphData, CDCRecord, CovidStats, CDCMetadata, DiscoveryMetadata, DataSourceType, LiveFeedItem, ClusterSpreadSettings } from "./types"
 import { dataSources } from "@/lib/data-sources"
 
 const clusterColors: Record<string, string> = {
@@ -52,6 +52,10 @@ interface NetworkSidebarProps {
   discoveryMetadata?: DiscoveryMetadata | null
   liveFeed?: LiveFeedItem[]
   selectedNodeId?: string | null
+  clusterSpread: ClusterSpreadSettings
+  onClusterSpreadChange: (settings: ClusterSpreadSettings) => void
+  globalSpread: number
+  onGlobalSpreadChange: (value: number) => void
 }
 
 export function NetworkSidebar({
@@ -63,6 +67,10 @@ export function NetworkSidebar({
   discoveryMetadata,
   liveFeed = [],
   selectedNodeId,
+  clusterSpread,
+  onClusterSpreadChange,
+  globalSpread,
+  onGlobalSpreadChange,
 }: NetworkSidebarProps) {
   const allClusters = [...primaryClusters, ...secondaryClusters]
 
@@ -457,6 +465,62 @@ export function NetworkSidebar({
               </span>
             </label>
           ))}
+        </div>
+      </section>
+
+      <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded-lg p-4">
+        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Node Spacing</h4>
+
+        <div className="mb-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] text-slate-400">Global Spread</span>
+            <span className="text-[10px] text-[#38bdf8] font-mono">{globalSpread}%</span>
+          </div>
+          <input
+            type="range"
+            min="20"
+            max="200"
+            value={globalSpread}
+            onChange={(e) => onGlobalSpreadChange(Number(e.target.value))}
+            className="w-full h-1.5 bg-[#1a1d29] rounded-lg appearance-none cursor-pointer accent-[#38bdf8]"
+          />
+          <div className="flex justify-between text-[9px] text-slate-600 mt-1">
+            <span>Compact</span>
+            <span>Spread</span>
+          </div>
+        </div>
+
+        <div className="border-t border-[#2a2d3a] pt-3 mt-3">
+          <div className="text-[9px] text-slate-500 uppercase tracking-wider mb-2">Per Cluster</div>
+          <div className="space-y-2 max-h-[200px] overflow-y-auto">
+            {[...primaryClusters, ...secondaryClusters]
+              .filter((cluster) => activeClusters.has(cluster))
+              .map((cluster) => (
+                <div key={cluster} className="flex items-center gap-2">
+                  <span
+                    className="w-2 h-2 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: clusterColors[cluster] }}
+                  ></span>
+                  <span className="text-[10px] text-slate-400 flex-1 truncate">{cluster}</span>
+                  <input
+                    type="range"
+                    min="20"
+                    max="200"
+                    value={clusterSpread[cluster] ?? 100}
+                    onChange={(e) =>
+                      onClusterSpreadChange({
+                        ...clusterSpread,
+                        [cluster]: Number(e.target.value),
+                      })
+                    }
+                    className="w-16 h-1 bg-[#1a1d29] rounded-lg appearance-none cursor-pointer accent-[#38bdf8]"
+                  />
+                  <span className="text-[9px] text-slate-500 w-8 text-right font-mono">
+                    {clusterSpread[cluster] ?? 100}%
+                  </span>
+                </div>
+              ))}
+          </div>
         </div>
       </section>
 

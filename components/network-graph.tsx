@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useEffect, useRef, useState, useCallback } from "react"
-import type { GraphData } from "./types"
+import type { GraphData, ClusterSpreadSettings } from "./types"
 
 interface ViewTransform {
   x: number
@@ -46,10 +46,19 @@ const clusterSizes: Record<string, number> = {
   "Trial Registries": 9,
 }
 
+interface NetworkGraphProps {
+  graphData: GraphData
+  onNodeSelect?: (nodeId: string | null) => void
+  clusterSpread?: ClusterSpreadSettings
+  globalSpread?: number
+}
+
 export function NetworkGraph({
   graphData,
   onNodeSelect,
-}: { graphData: GraphData; onNodeSelect?: (nodeId: string | null) => void }) {
+  clusterSpread = {},
+  globalSpread = 100,
+}: NetworkGraphProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [hoveredNode, setHoveredNode] = useState<string | null>(null)
@@ -61,10 +70,17 @@ export function NetworkGraph({
   const draggedNodeRef = useRef<string | null>(null)
   const lastPanPos = useRef<{ x: number; y: number } | null>(null)
   const transformRef = useRef<ViewTransform>({ x: 0, y: 0, scale: 1 })
+  const clusterSpreadRef = useRef<ClusterSpreadSettings>(clusterSpread)
+  const globalSpreadRef = useRef<number>(globalSpread)
 
   useEffect(() => {
     transformRef.current = transform
   }, [transform])
+
+  useEffect(() => {
+    clusterSpreadRef.current = clusterSpread
+    globalSpreadRef.current = globalSpread
+  }, [clusterSpread, globalSpread])
 
   const getNodesWithinHops = (nodeId: string, hops: number): Set<string> => {
     const visited = new Set<string>([nodeId])
@@ -147,7 +163,9 @@ export function NetworkGraph({
       if (!node.x || !node.y) {
         const clusterPos = clusterPositions[node.cluster] || { x: centerX, y: centerY }
         const angle = Math.random() * 2 * Math.PI
-        const dist = Math.random() * 150 + 30
+        const spreadFactor = (globalSpread / 100) * ((clusterSpread[node.cluster] ?? 100) / 100)
+        const baseDist = Math.random() * 100 + 20
+        const dist = baseDist * spreadFactor
         node.x = clusterPos.x + Math.cos(angle) * dist
         node.y = clusterPos.y + Math.sin(angle) * dist
         node.vx = 0
@@ -171,25 +189,34 @@ export function NetworkGraph({
       ctx.translate(-baseWidth / 2 + t.x, -baseHeight / 2 + t.y)
 
       if (frame < 500 && !isDragging) {
+        const getSpreadFactor = (cluster: string): number => {
+          const global = globalSpreadRef.current / 100
+          const perCluster = (clusterSpreadRef.current[cluster] ?? 100) / 100
+          return global * perCluster
+        }
+
         graphData.nodes.forEach((node) => {
           if (draggedNodeRef.current === node.id) return
 
+          const spreadFactor = getSpreadFactor(node.cluster)
           const clusterPos = clusterPositions[node.cluster] || { x: centerX, y: centerY }
           const dx = clusterPos.x - node.x!
           const dy = clusterPos.y - node.y!
           const dist = Math.sqrt(dx * dx + dy * dy)
-          const force = dist * 0.0005
-          node.vx! += (dx / (dist + 0.1)) * force
-          node.vy! += (dy / (dist + 0.1)) * force
+          const clusterPullForce = dist * 0.0003 / Math.max(spreadFactor, 0.5)
+          node.vx! += (dx / (dist + 0.1)) * clusterPullForce
+          node.vy! += (dy / (dist + 0.1)) * clusterPullForce
 
           graphData.nodes.forEach((other) => {
             if (node.id !== other.id) {
               const dx = node.x! - other.x!
               const dy = node.y! - other.y!
               const dist = Math.sqrt(dx * dx + dy * dy) + 0.1
-              const minDist = 60
-              const repulsionForce = 4000 / (dist * dist)
-              const separationForce = dist < minDist ? (minDist - dist) * 0.5 : 0
+              const combinedSpread = (spreadFactor + getSpreadFactor(other.cluster)) / 2
+              const minDist = 40 * combinedSpread
+              const baseRepulsion = 2500 * combinedSpread * combinedSpread
+              const repulsionForce = baseRepulsion / (dist * dist)
+              const separationForce = dist < minDist ? (minDist - dist) * 0.6 : 0
               node.vx! += (dx / dist) * (repulsionForce + separationForce)
               node.vy! += (dy / dist) * (repulsionForce + separationForce)
             }
@@ -202,8 +229,9 @@ export function NetworkGraph({
                 const dx = target.x! - node.x!
                 const dy = target.y! - node.y!
                 const dist = Math.sqrt(dx * dx + dy * dy)
-                const optimalDist = 180
-                const force = (dist - optimalDist) * 0.005
+                const combinedSpread = (spreadFactor + getSpreadFactor(target.cluster)) / 2
+                const optimalDist = 120 * combinedSpread
+                const force = (dist - optimalDist) * 0.004
                 node.vx! += (dx / (dist + 0.1)) * force
                 node.vy! += (dy / (dist + 0.1)) * force
               }

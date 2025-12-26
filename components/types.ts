@@ -174,3 +174,5 @@ export interface LiveFeedMetadata {
   commitmentHash: string
   sources: Array<{ name: string; status: "live" | "cached" | "error" }>
 }
+
+export type ClusterSpreadSettings = Record<string, number>

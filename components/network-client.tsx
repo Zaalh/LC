@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import { NetworkGraph } from "./network-graph"
 import { NetworkSidebar } from "./network-sidebar"
-import type { GraphData, CDCMetadata, DiscoveryMetadata, LiveFeedItem } from "./types"
+import type { GraphData, CDCMetadata, DiscoveryMetadata, LiveFeedItem, ClusterSpreadSettings } from "./types"
 
 interface NetworkClientProps {
   initialGraphData: GraphData
@@ -18,6 +18,8 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
   const [isDiscovering, setIsDiscovering] = useState(false)
   const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>(initialDiscoveryMetadata?.liveFeed || [])
   const [discoveryMetadata, setDiscoveryMetadata] = useState<DiscoveryMetadata | null>(initialDiscoveryMetadata || null)
+  const [clusterSpread, setClusterSpread] = useState<ClusterSpreadSettings>({})
+  const [globalSpread, setGlobalSpread] = useState(100)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const previousNodeCount = useRef(initialGraphData.nodes.length)
   const previousEdgeCount = useRef(initialGraphData.edges.length)
@@ -134,10 +136,19 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
             discoveryMetadata={discoveryMetadata}
             liveFeed={liveFeed}
             selectedNodeId={selectedNodeId}
+            clusterSpread={clusterSpread}
+            onClusterSpreadChange={setClusterSpread}
+            globalSpread={globalSpread}
+            onGlobalSpreadChange={setGlobalSpread}
           />
         </div>
         <main className="flex-1 overflow-hidden">
-          <NetworkGraph graphData={filteredGraphData} onNodeSelect={setSelectedNodeId} />
+          <NetworkGraph
+            graphData={filteredGraphData}
+            onNodeSelect={setSelectedNodeId}
+            clusterSpread={clusterSpread}
+            globalSpread={globalSpread}
+          />
         </main>
       </div>
     </div>
