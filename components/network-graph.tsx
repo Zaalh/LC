@@ -200,15 +200,20 @@ export function NetworkGraph({
       ctx.scale(t.scale, t.scale)
       ctx.translate(-baseWidth / 2 + t.x, -baseHeight / 2 + t.y)
 
-      const lerpSpeed = 0.05
+      const lerpSpeed = 0.08
+      const prevGlobalSpread = globalSpreadRef.current
       globalSpreadRef.current += (targetGlobalSpreadRef.current - globalSpreadRef.current) * lerpSpeed
+
+      let clusterSpreadChanged = false
       Object.keys(targetClusterSpreadRef.current).forEach((cluster) => {
         const target = targetClusterSpreadRef.current[cluster] ?? 100
         const current = clusterSpreadRef.current[cluster] ?? 100
+        if (Math.abs(target - current) > 0.5) clusterSpreadChanged = true
         clusterSpreadRef.current[cluster] = current + (target - current) * lerpSpeed
       })
 
-      const spreadChanged = Math.abs(globalSpreadRef.current - targetGlobalSpreadRef.current) > 0.5
+      const globalSpreadChanged = Math.abs(globalSpreadRef.current - targetGlobalSpreadRef.current) > 0.5
+      const spreadChanged = globalSpreadChanged || clusterSpreadChanged
 
       if ((frame < 500 || spreadChanged) && !isDragging) {
         const getSpreadFactor = (cluster: string): number => {
@@ -222,12 +227,24 @@ export function NetworkGraph({
 
           const spreadFactor = getSpreadFactor(node.cluster)
           const clusterPos = clusterPositions[node.cluster] || { x: centerX, y: centerY }
-          const dx = clusterPos.x - node.x!
-          const dy = clusterPos.y - node.y!
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          const clusterPullForce = dist * 0.0003 / Math.max(spreadFactor, 0.5)
-          node.vx! += (dx / (dist + 0.1)) * clusterPullForce
-          node.vy! += (dy / (dist + 0.1)) * clusterPullForce
+
+          const targetRadius = 60 * spreadFactor
+          const dxToCluster = node.x! - clusterPos.x
+          const dyToCluster = node.y! - clusterPos.y
+          const distToCluster = Math.sqrt(dxToCluster * dxToCluster + dyToCluster * dyToCluster)
+
+          if (spreadChanged && distToCluster > 0.1) {
+            const currentAngle = Math.atan2(dyToCluster, dxToCluster)
+            const targetDist = Math.min(Math.max(distToCluster * (globalSpreadRef.current / prevGlobalSpread), 20), targetRadius * 2.5)
+            const targetX = clusterPos.x + Math.cos(currentAngle) * targetDist
+            const targetY = clusterPos.y + Math.sin(currentAngle) * targetDist
+            node.vx! += (targetX - node.x!) * 0.08
+            node.vy! += (targetY - node.y!) * 0.08
+          } else {
+            const clusterPullForce = distToCluster * 0.0002
+            node.vx! += (clusterPos.x - node.x!) / (distToCluster + 0.1) * clusterPullForce
+            node.vy! += (clusterPos.y - node.y!) / (distToCluster + 0.1) * clusterPullForce
+          }
 
           graphData.nodes.forEach((other) => {
             if (node.id !== other.id) {
@@ -235,12 +252,12 @@ export function NetworkGraph({
               const dy = node.y! - other.y!
               const dist = Math.sqrt(dx * dx + dy * dy) + 0.1
               const combinedSpread = (spreadFactor + getSpreadFactor(other.cluster)) / 2
-              const minDist = 40 * combinedSpread
-              const baseRepulsion = 2500 * combinedSpread * combinedSpread
-              const repulsionForce = baseRepulsion / (dist * dist)
-              const separationForce = dist < minDist ? (minDist - dist) * 0.6 : 0
-              node.vx! += (dx / dist) * (repulsionForce + separationForce)
-              node.vy! += (dy / dist) * (repulsionForce + separationForce)
+              const minDist = 35 * combinedSpread
+              if (dist < minDist * 1.5) {
+                const repulsionForce = (minDist - dist) * 0.15
+                node.vx! += (dx / dist) * Math.max(repulsionForce, 0)
+                node.vy! += (dy / dist) * Math.max(repulsionForce, 0)
+              }
             }
           })
 
@@ -252,22 +269,30 @@ export function NetworkGraph({
                 const dy = target.y! - node.y!
                 const dist = Math.sqrt(dx * dx + dy * dy)
                 const combinedSpread = (spreadFactor + getSpreadFactor(target.cluster)) / 2
-                const optimalDist = 120 * combinedSpread
-                const force = (dist - optimalDist) * 0.004
+                const optimalDist = 100 * combinedSpread
+                const force = (dist - optimalDist) * 0.002
                 node.vx! += (dx / (dist + 0.1)) * force
                 node.vy! += (dy / (dist + 0.1)) * force
               }
             }
           })
 
-          const damping = spreadChanged ? 0.7 : 0.85
+          const damping = spreadChanged ? 0.75 : 0.88
           node.vx! *= damping
           node.vy! *= damping
-          node.x! += node.vx
-          node.y! += node.vy
 
-          node.x! = Math.max(-200, Math.min(baseWidth + 200, node.x!))
-          node.y! = Math.max(-200, Math.min(baseHeight + 200, node.y!))
+          const maxVelocity = spreadChanged ? 8 : 3
+          const velocity = Math.sqrt(node.vx! * node.vx! + node.vy! * node.vy!)
+          if (velocity > maxVelocity) {
+            node.vx! = (node.vx! / velocity) * maxVelocity
+            node.vy! = (node.vy! / velocity) * maxVelocity
+          }
+
+          node.x! += node.vx!
+          node.y! += node.vy!
+
+          node.x! = Math.max(50, Math.min(baseWidth - 50, node.x!))
+          node.y! = Math.max(50, Math.min(baseHeight - 50, node.y!))
         })
       }
 
