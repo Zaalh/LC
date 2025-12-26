@@ -58,7 +58,7 @@ export function NetworkSidebar({
   selectedNodeId,
 }: NetworkSidebarProps) {
   const [activeLayers, setActiveLayers] = useState<Set<string>>(
-    new Set(["symptoms", "research", "mechanisms", "treatments", "media", "data", "data-source"]),
+    new Set(["symptoms", "research", "mechanisms", "treatments", "media", "data", "data-source", "medical", "institutions", "government", "patients", "advocacy", "comorbidities"]),
   )
 
   const [activeDataSourceTypes, setActiveDataSourceTypes] = useState<Set<DataSourceType>>(
