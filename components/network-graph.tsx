@@ -215,7 +215,9 @@ export function NetworkGraph({
       const globalSpreadChanged = Math.abs(globalSpreadRef.current - targetGlobalSpreadRef.current) > 0.5
       const spreadChanged = globalSpreadChanged || clusterSpreadChanged
 
-      if ((frame < 500 || spreadChanged) && !isDragging) {
+      const shouldSimulate = (frame < 120 || spreadChanged) && !isDragging
+
+      if (shouldSimulate) {
         const getSpreadFactor = (cluster: string): number => {
           const global = globalSpreadRef.current / 100
           const perCluster = (clusterSpreadRef.current[cluster] ?? 100) / 100
@@ -238,10 +240,10 @@ export function NetworkGraph({
             const targetDist = Math.min(Math.max(distToCluster * (globalSpreadRef.current / prevGlobalSpread), 20), targetRadius * 2.5)
             const targetX = clusterPos.x + Math.cos(currentAngle) * targetDist
             const targetY = clusterPos.y + Math.sin(currentAngle) * targetDist
-            node.vx! += (targetX - node.x!) * 0.08
-            node.vy! += (targetY - node.y!) * 0.08
+            node.vx! += (targetX - node.x!) * 0.1
+            node.vy! += (targetY - node.y!) * 0.1
           } else {
-            const clusterPullForce = distToCluster * 0.0002
+            const clusterPullForce = distToCluster * 0.0001
             node.vx! += (clusterPos.x - node.x!) / (distToCluster + 0.1) * clusterPullForce
             node.vy! += (clusterPos.y - node.y!) / (distToCluster + 0.1) * clusterPullForce
           }
@@ -253,8 +255,8 @@ export function NetworkGraph({
               const dist = Math.sqrt(dx * dx + dy * dy) + 0.1
               const combinedSpread = (spreadFactor + getSpreadFactor(other.cluster)) / 2
               const minDist = 35 * combinedSpread
-              if (dist < minDist * 1.5) {
-                const repulsionForce = (minDist - dist) * 0.15
+              if (dist < minDist * 1.2) {
+                const repulsionForce = (minDist - dist) * 0.1
                 node.vx! += (dx / dist) * Math.max(repulsionForce, 0)
                 node.vy! += (dy / dist) * Math.max(repulsionForce, 0)
               }
@@ -270,22 +272,27 @@ export function NetworkGraph({
                 const dist = Math.sqrt(dx * dx + dy * dy)
                 const combinedSpread = (spreadFactor + getSpreadFactor(target.cluster)) / 2
                 const optimalDist = 100 * combinedSpread
-                const force = (dist - optimalDist) * 0.002
+                const force = (dist - optimalDist) * 0.001
                 node.vx! += (dx / (dist + 0.1)) * force
                 node.vy! += (dy / (dist + 0.1)) * force
               }
             }
           })
 
-          const damping = spreadChanged ? 0.75 : 0.88
+          const damping = spreadChanged ? 0.7 : 0.6
           node.vx! *= damping
           node.vy! *= damping
 
-          const maxVelocity = spreadChanged ? 8 : 3
+          const maxVelocity = spreadChanged ? 5 : 1.5
           const velocity = Math.sqrt(node.vx! * node.vx! + node.vy! * node.vy!)
           if (velocity > maxVelocity) {
             node.vx! = (node.vx! / velocity) * maxVelocity
             node.vy! = (node.vy! / velocity) * maxVelocity
+          }
+
+          if (velocity < 0.05) {
+            node.vx = 0
+            node.vy = 0
           }
 
           node.x! += node.vx!
@@ -623,7 +630,8 @@ export function NetworkGraph({
     const hovered = graphData.nodes.find((node) => {
       const dx = x - node.x!
       const dy = y - node.y!
-      return Math.sqrt(dx * dx + dy * dy) < 25 / transform.scale
+      const nodeSize = clusterSizes[node.cluster] || 10
+      return Math.sqrt(dx * dx + dy * dy) < (nodeSize + 15) / transform.scale
     })
 
     setHoveredNode(hovered?.id || null)
@@ -647,7 +655,8 @@ export function NetworkGraph({
     const clicked = graphData.nodes.find((node) => {
       const dx = x - node.x!
       const dy = y - node.y!
-      return Math.sqrt(dx * dx + dy * dy) < 15 / transform.scale
+      const nodeSize = clusterSizes[node.cluster] || 10
+      return Math.sqrt(dx * dx + dy * dy) < (nodeSize + 15) / transform.scale
     })
 
     if (clicked) {
