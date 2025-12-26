@@ -14,7 +14,8 @@ Deze applicatie biedt een visuele weergave van het Long COVID onderzoeksnetwerk,
 
 ## Technologie Stack
 
-- **Framework**: Next.js 16 met React 19
+- **Framework**: Next.js 15.5.9 met React 19
+- **Database**: Supabase (PostgreSQL met Row Level Security)
 - **Styling**: Tailwind CSS met shadcn/ui componenten
 - **Graaf Visualisatie**: Force-directed graph layout
 - **Data Sources**:
@@ -24,13 +25,34 @@ Deze applicatie biedt een visuele weergave van het Long COVID onderzoeksnetwerk,
   - ORCID voor onderzoeker profielen
   - Europe PMC voor biomedische literatuur
 
-## Aan de slag in bolt.new
+## Deployment
 
-Deze app draait direct in bolt.new. De development server start automatisch.
+### Environment Variables
 
-### Benodigdheden
+Kopieer `.env.example` naar `.env` en vul de volgende variabelen in:
 
-Geen extra configuratie nodig - alle dependencies zijn geïnstalleerd en de app is klaar voor gebruik.
+```bash
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+```
+
+Deze krijg je van je Supabase project dashboard.
+
+### Netlify Deployment
+
+1. Connect je repository met Netlify
+2. Configureer environment variables in Netlify dashboard
+3. Deploy wordt automatisch getriggerd bij elke push
+
+De `netlify.toml` is al geconfigureerd met de juiste build instellingen.
+
+### Lokale Development
+
+1. Clone de repository
+2. Installeer dependencies: `npm install`
+3. Configureer `.env` met je Supabase credentials
+4. Start development server: `npm run dev`
 
 ### Functionaliteiten
 

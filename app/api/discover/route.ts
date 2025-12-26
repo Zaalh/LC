@@ -2,13 +2,17 @@ import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { discoverNewLongCovidData } from "@/lib/data-discovery"
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
-
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
 
 export async function POST() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!supabaseUrl || !supabaseKey) {
+    return NextResponse.json({ success: false, error: "Supabase not configured" }, { status: 500 })
+  }
+
   try {
     const supabase = createClient(supabaseUrl, supabaseKey)
 
@@ -92,21 +96,32 @@ export async function POST() {
   } catch (error) {
     console.error("[Discovery] Error:", error)
 
-    const supabase = createClient(supabaseUrl, supabaseKey)
-    await supabase.from("discovery_logs").insert({
-      timestamp: new Date().toISOString(),
-      source: "error",
-      nodes_found: 0,
-      edges_found: 0,
-      status: "error",
-      metadata: { error: String(error) },
-    })
+    try {
+      const supabase = createClient(supabaseUrl!, supabaseKey!)
+      await supabase.from("discovery_logs").insert({
+        timestamp: new Date().toISOString(),
+        source: "error",
+        nodes_found: 0,
+        edges_found: 0,
+        status: "error",
+        metadata: { error: String(error) },
+      })
+    } catch (logError) {
+      console.error("[Discovery] Could not log error:", logError)
+    }
 
     return NextResponse.json({ success: false, error: String(error) }, { status: 500 })
   }
 }
 
 export async function GET() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!supabaseUrl || !supabaseKey) {
+    return NextResponse.json({ error: "Supabase not configured" }, { status: 500 })
+  }
+
   try {
     const supabase = createClient(supabaseUrl, supabaseKey)
 
