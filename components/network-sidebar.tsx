@@ -1,23 +1,39 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import type { GraphData, CDCRecord, CovidStats, CDCMetadata, DiscoveryMetadata, DataSourceType, LiveFeedItem } from "./types"
 import { dataSources } from "@/lib/data-sources"
 
 const layerColors: Record<string, string> = {
-  medical: "#06b6d4", // cyan
-  institutions: "#f59e0b", // amber
-  government: "#8b5cf6", // violet
-  patients: "#a78bfa", // purple
-  advocacy: "#ec4899", // pink - Added advocacy layer color
-  symptoms: "#f43f5e", // rose
-  research: "#10b981", // emerald
-  treatments: "#3b82f6", // blue
-  media: "#6b7280", // gray
+  medical: "#06b6d4",
+  institutions: "#f59e0b",
+  government: "#8b5cf6",
+  patients: "#a78bfa",
+  advocacy: "#ec4899",
+  symptoms: "#f43f5e",
+  research: "#10b981",
+  treatments: "#3b82f6",
+  media: "#6b7280",
   data: "#ec4899",
   mechanisms: "#a855f7",
-  "data-source": "#eab308", // yellow
-  comorbidities: "#14b8a6", // teal - Added comorbidities layer color
+  "data-source": "#eab308",
+  comorbidities: "#14b8a6",
+}
+
+const layerLabels: Record<string, string> = {
+  symptoms: "Symptoms",
+  research: "Research",
+  mechanisms: "Mechanisms",
+  treatments: "Treatments",
+  media: "Media",
+  data: "Live Data",
+  "data-source": "Data Sources",
+  patients: "Patients",
+  medical: "Medical",
+  government: "Government",
+  advocacy: "Advocacy",
+  institutions: "Institutions",
+  comorbidities: "Comorbidities",
 }
 
 interface NetworkSidebarProps {
@@ -53,7 +69,51 @@ export function NetworkSidebar({
 
   useEffect(() => {
     setCurrentTime(new Date().toLocaleTimeString())
+    const interval = setInterval(() => {
+      setCurrentTime(new Date().toLocaleTimeString())
+    }, 60000)
+    return () => clearInterval(interval)
   }, [])
+
+  const networkStats = useMemo(() => {
+    const nodes = fullGraphData.nodes
+    const edges = fullGraphData.edges
+
+    const layerCounts: Record<string, number> = {}
+    const stanceCounts: Record<string, number> = {}
+    const relationCounts: Record<string, number> = {}
+
+    nodes.forEach(node => {
+      layerCounts[node.layer] = (layerCounts[node.layer] || 0) + 1
+      if (node.stance) {
+        stanceCounts[node.stance] = (stanceCounts[node.stance] || 0) + 1
+      }
+    })
+
+    edges.forEach(edge => {
+      relationCounts[edge.relation] = (relationCounts[edge.relation] || 0) + 1
+    })
+
+    const avgConnections = nodes.length > 0 ? (edges.length * 2 / nodes.length).toFixed(1) : "0"
+
+    const symptomNodes = nodes.filter(n => n.layer === "symptoms")
+    const mechanismNodes = nodes.filter(n => n.layer === "mechanisms")
+    const treatmentNodes = nodes.filter(n => n.layer === "treatments")
+    const researchNodes = nodes.filter(n => n.layer === "research")
+
+    return {
+      totalNodes: nodes.length,
+      totalEdges: edges.length,
+      layerCounts,
+      stanceCounts,
+      relationCounts,
+      avgConnections,
+      symptomCount: symptomNodes.length,
+      mechanismCount: mechanismNodes.length,
+      treatmentCount: treatmentNodes.length,
+      researchCount: researchNodes.length,
+    }
+  }, [fullGraphData])
 
   useEffect(() => {
     const filteredData: GraphData = {
@@ -68,20 +128,16 @@ export function NetworkSidebar({
         const sourceNode = fullGraphData.nodes.find((n) => n.id === edge.source)
         const targetNode = fullGraphData.nodes.find((n) => n.id === edge.target)
         if (!sourceNode || !targetNode) return false
-
         const sourceVisible = activeLayers.has(sourceNode.layer)
         const targetVisible = activeLayers.has(targetNode.layer)
-
         const sourceDataSourceVisible =
           sourceNode.layer !== "data-source" ||
           !sourceNode.dataSourceType ||
           activeDataSourceTypes.has(sourceNode.dataSourceType)
-
         const targetDataSourceVisible =
           targetNode.layer !== "data-source" ||
           !targetNode.dataSourceType ||
           activeDataSourceTypes.has(targetNode.dataSourceType)
-
         return sourceVisible && targetVisible && sourceDataSourceVisible && targetDataSourceVisible
       }),
     }
@@ -112,7 +168,7 @@ export function NetworkSidebar({
     })
   }
 
-  const filteredGraphData: GraphData = {
+  const filteredGraphData: GraphData = useMemo(() => ({
     nodes: fullGraphData.nodes.filter((node) => {
       if (!activeLayers.has(node.layer)) return false
       if (node.layer === "data-source" && node.dataSourceType) {
@@ -124,35 +180,19 @@ export function NetworkSidebar({
       const sourceNode = fullGraphData.nodes.find((n) => n.id === edge.source)
       const targetNode = fullGraphData.nodes.find((n) => n.id === edge.target)
       if (!sourceNode || !targetNode) return false
-
       const sourceVisible = activeLayers.has(sourceNode.layer)
       const targetVisible = activeLayers.has(targetNode.layer)
-
       const sourceDataSourceVisible =
         sourceNode.layer !== "data-source" ||
         !sourceNode.dataSourceType ||
         activeDataSourceTypes.has(sourceNode.dataSourceType)
-
       const targetDataSourceVisible =
         targetNode.layer !== "data-source" ||
         !targetNode.dataSourceType ||
         activeDataSourceTypes.has(targetNode.dataSourceType)
-
       return sourceVisible && targetVisible && sourceDataSourceVisible && targetDataSourceVisible
     }),
-  }
-
-  const calculatedCdcStats = cdcData
-    ? {
-        totalRecords: cdcData.length,
-        indicators: [...new Set(cdcData.map((r) => r.indicator).filter(Boolean))].length,
-        states: [...new Set(cdcData.map((r) => r.state).filter(Boolean))].length,
-        latestPeriod: cdcData[0]?.time_period_label || "N/A",
-      }
-    : null
-
-  const allNodes = fullGraphData.nodes
-  const allEdges = fullGraphData.edges
+  }), [activeLayers, activeDataSourceTypes, fullGraphData])
 
   const selectedNode = selectedNodeId ? fullGraphData.nodes.find((n) => n.id === selectedNodeId) : null
   const selectedNodeConnections = selectedNode
@@ -173,23 +213,93 @@ export function NetworkSidebar({
     : []
 
   return (
-    <aside className="w-[340px] h-screen bg-[#13151f] border-r border-[#2a2d3a] overflow-y-auto p-5 space-y-5 text-sm">
+    <aside className="w-[340px] h-screen bg-[#13151f] border-r border-[#2a2d3a] overflow-y-auto p-5 space-y-4 text-sm">
+      <section className="bg-gradient-to-br from-[#0d0e14] to-[#1a1d29] border border-[#38bdf8]/30 rounded-lg p-4">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-white font-bold text-sm uppercase tracking-wider">Long COVID Network</h2>
+          <div className="flex items-center gap-1.5">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+            </span>
+            <span className="text-[9px] text-green-400 font-medium uppercase">Live</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          <div className="bg-[#1a1d29]/80 rounded-lg p-3 border border-[#2a2d3a]">
+            <div className="text-[10px] text-slate-500 uppercase tracking-wide">Total Nodes</div>
+            <div className="text-2xl font-bold text-[#38bdf8] mt-1">{networkStats.totalNodes}</div>
+            {discoveryMetadata?.newNodesCount !== undefined && discoveryMetadata.newNodesCount > 0 && (
+              <div className="text-[9px] text-emerald-400 mt-0.5">+{discoveryMetadata.newNodesCount} new</div>
+            )}
+          </div>
+          <div className="bg-[#1a1d29]/80 rounded-lg p-3 border border-[#2a2d3a]">
+            <div className="text-[10px] text-slate-500 uppercase tracking-wide">Connections</div>
+            <div className="text-2xl font-bold text-[#38bdf8] mt-1">{networkStats.totalEdges}</div>
+            {discoveryMetadata?.newEdgesCount !== undefined && discoveryMetadata.newEdgesCount > 0 && (
+              <div className="text-[9px] text-emerald-400 mt-0.5">+{discoveryMetadata.newEdgesCount} new</div>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2 mb-4">
+          <div className="text-center p-2 bg-[#1a1d29]/60 rounded border border-[#2a2d3a]">
+            <div className="text-lg font-bold text-rose-400">{networkStats.symptomCount}</div>
+            <div className="text-[8px] text-slate-500 uppercase">Symptoms</div>
+          </div>
+          <div className="text-center p-2 bg-[#1a1d29]/60 rounded border border-[#2a2d3a]">
+            <div className="text-lg font-bold text-purple-400">{networkStats.mechanismCount}</div>
+            <div className="text-[8px] text-slate-500 uppercase">Mechanisms</div>
+          </div>
+          <div className="text-center p-2 bg-[#1a1d29]/60 rounded border border-[#2a2d3a]">
+            <div className="text-lg font-bold text-blue-400">{networkStats.treatmentCount}</div>
+            <div className="text-[8px] text-slate-500 uppercase">Treatments</div>
+          </div>
+          <div className="text-center p-2 bg-[#1a1d29]/60 rounded border border-[#2a2d3a]">
+            <div className="text-lg font-bold text-emerald-400">{networkStats.researchCount}</div>
+            <div className="text-[8px] text-slate-500 uppercase">Research</div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between text-[10px] text-slate-500 pt-3 border-t border-[#2a2d3a]">
+          <span>Avg connections per node:</span>
+          <span className="text-white font-semibold">{networkStats.avgConnections}</span>
+        </div>
+        <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1">
+          <span>Visible nodes:</span>
+          <span className="text-[#38bdf8] font-semibold">{filteredGraphData.nodes.length} / {networkStats.totalNodes}</span>
+        </div>
+      </section>
+
+      <div className="text-[10px] text-slate-500 py-2 px-1">
+        Left-click: rotate | Scroll: zoom | Right-click: pan
+      </div>
+
       {selectedNode && (
-        <section className="bg-gradient-to-br from-cyan-950/40 to-cyan-900/20 border border-cyan-500/30 rounded p-4">
+        <section className="bg-gradient-to-br from-cyan-950/40 to-cyan-900/20 border border-cyan-500/30 rounded-lg p-4">
           <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-cyan-400"></div>
             Selected Node
           </h3>
-
           <div className="space-y-3">
-            {/* Node Details Card */}
             <div className="bg-[#0d0e14]/60 border border-cyan-500/20 rounded-md p-3">
               <div className="text-sm font-bold text-white mb-1">{selectedNode.label}</div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-2">
-                Type: <span className="text-cyan-400">{selectedNode.layer}</span>
+              <div className="flex items-center gap-2 mb-2">
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: layerColors[selectedNode.layer] || "#6b7280" }}
+                ></span>
+                <span className="text-[10px] text-cyan-400 uppercase tracking-wide">{selectedNode.layer}</span>
+                {selectedNode.stance && (
+                  <>
+                    <span className="text-slate-600">|</span>
+                    <span className="text-[10px] text-slate-400">{selectedNode.stance}</span>
+                  </>
+                )}
               </div>
               {selectedNode.evidenceSummary && (
-                <div className="text-[11px] text-slate-300 mb-2">{selectedNode.evidenceSummary}</div>
+                <div className="text-[11px] text-slate-300 mb-2 leading-relaxed">{selectedNode.evidenceSummary}</div>
               )}
               {selectedNode.sourceCount && (
                 <div className="text-[10px] text-slate-400">
@@ -198,25 +308,27 @@ export function NetworkSidebar({
               )}
             </div>
 
-            {/* Direct Connections */}
             {selectedNodeConnections.length > 0 && (
               <div className="bg-[#0d0e14]/60 border border-cyan-500/20 rounded-md p-3">
                 <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-2">
                   Direct Connections ({selectedNodeConnections.length})
                 </div>
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {selectedNodeConnections.slice(0, 10).map((conn, idx) => (
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {selectedNodeConnections.slice(0, 8).map((conn, idx) => (
                     <div key={idx} className="text-[11px] border-l-2 border-cyan-500/30 pl-2">
                       <div className="text-white font-medium">{conn.neighbor}</div>
-                      <div className="text-slate-400 flex items-center gap-2">
+                      <div className="text-slate-400 flex items-center gap-1.5 flex-wrap">
                         <span className="text-cyan-400">{conn.relation}</span>
-                        <span>•</span>
+                        <span className="text-slate-600">|</span>
                         <span className="text-emerald-400">{conn.evidenceLevel}</span>
-                        <span>•</span>
-                        <span className="text-slate-500">weight: {conn.weight}</span>
                       </div>
                     </div>
                   ))}
+                  {selectedNodeConnections.length > 8 && (
+                    <div className="text-[10px] text-slate-500 italic">
+                      +{selectedNodeConnections.length - 8} more connections
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -224,12 +336,8 @@ export function NetworkSidebar({
         </section>
       )}
 
-      <div className="text-[11px] text-slate-500 pb-3 border-b border-[#2a2d3a]">
-        Left-click: rotate, Mouse-wheel/middle-click: zoom, Right-click: pan
-      </div>
-
       {discoveryMetadata && discoveryMetadata.newNodesCount > 0 && (
-        <section className="bg-gradient-to-br from-emerald-950/40 to-emerald-900/20 border border-emerald-500/30 rounded p-4">
+        <section className="bg-gradient-to-br from-emerald-950/40 to-emerald-900/20 border border-emerald-500/30 rounded-lg p-4">
           <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
             <div className="relative">
               <span className="absolute inline-flex h-3 w-3 animate-ping bg-emerald-400 rounded-full opacity-75"></span>
@@ -237,237 +345,158 @@ export function NetworkSidebar({
             </div>
             Auto-Discovery Active
           </h3>
-          <div className="space-y-2">
-            <div className="bg-[#0d0e14]/60 border border-emerald-500/20 rounded-md p-2.5">
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] text-slate-400 uppercase tracking-wide">New Nodes</span>
-                <span className="text-2xl font-bold text-emerald-400">{discoveryMetadata.newNodesCount}</span>
-              </div>
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            <div className="bg-[#0d0e14]/60 border border-emerald-500/20 rounded-md p-2.5 text-center">
+              <div className="text-xl font-bold text-emerald-400">{discoveryMetadata.newNodesCount}</div>
+              <div className="text-[9px] text-slate-500 uppercase">New Nodes</div>
             </div>
-            <div className="bg-[#0d0e14]/60 border border-emerald-500/20 rounded-md p-2.5">
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] text-slate-400 uppercase tracking-wide">New Connections</span>
-                <span className="text-2xl font-bold text-emerald-400">{discoveryMetadata.newEdgesCount}</span>
-              </div>
+            <div className="bg-[#0d0e14]/60 border border-emerald-500/20 rounded-md p-2.5 text-center">
+              <div className="text-xl font-bold text-emerald-400">{discoveryMetadata.newEdgesCount}</div>
+              <div className="text-[9px] text-slate-500 uppercase">New Edges</div>
             </div>
-            {currentTime && (
-              <div className="pt-2 border-t border-emerald-500/20 text-[10px] text-slate-500 flex items-center gap-1">
-                <span>Last updated:</span>
-                <span className="text-emerald-400 font-medium">
-                  {new Date(discoveryMetadata.lastDiscovery).toLocaleTimeString()}
-                </span>
-              </div>
-            )}
+          </div>
+          {discoveryMetadata.sources && discoveryMetadata.sources.length > 0 && (
+            <div className="text-[10px] text-slate-400 mb-2">
+              Sources: {discoveryMetadata.sources.slice(0, 3).join(", ")}
+              {discoveryMetadata.sources.length > 3 && ` +${discoveryMetadata.sources.length - 3} more`}
+            </div>
+          )}
+          <div className="pt-2 border-t border-emerald-500/20 text-[10px] text-slate-500 flex items-center justify-between">
+            <span>Last scan:</span>
+            <span className="text-emerald-400 font-medium">
+              {new Date(discoveryMetadata.lastDiscovery).toLocaleTimeString()}
+            </span>
           </div>
         </section>
       )}
 
-      <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded p-4">
-        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Network Layers</h4>
-        <div className="space-y-2.5">
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="symptoms"
-                  checked={activeLayers.has("symptoms")}
-                  onChange={() => toggleLayer("symptoms")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.symptoms }}></span>
-                <span className="text-slate-400">Symptoms</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="research"
-                  checked={activeLayers.has("research")}
-                  onChange={() => toggleLayer("research")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.research }}></span>
-                <span className="text-slate-400">Research Mechanisms</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="mechanisms"
-                  checked={activeLayers.has("mechanisms")}
-                  onChange={() => toggleLayer("mechanisms")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.mechanisms }}></span>
-                <span className="text-slate-400">Mechanisms (EDS, POTS, microclots, MCAS, …)</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="treatments"
-                  checked={activeLayers.has("treatments")}
-                  onChange={() => toggleLayer("treatments")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.treatments }}></span>
-                <span className="text-slate-400">Treatments</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="media"
-                  checked={activeLayers.has("media")}
-                  onChange={() => toggleLayer("media")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.media }}></span>
-                <span className="text-slate-400">Media & Influencers</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="data"
-                  checked={activeLayers.has("data")}
-                  onChange={() => toggleLayer("data")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.data }}></span>
-                <span className="text-slate-400">Live Data & Demographics</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="data-source"
-                  checked={activeLayers.has("data-source")}
-                  onChange={() => toggleLayer("data-source")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors["data-source"] }}></span>
-                <span className="text-slate-400">Data Sources (studies, cohorts, omics)</span>
-              </label>
+      {liveFeed.length > 0 && (
+        <section className="bg-gradient-to-br from-[#1e2030] to-[#1a1c28] border border-[#38bdf8]/30 rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
+              <span className="relative flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+              </span>
+              Live Feed
+            </h3>
+            <span className="text-[9px] text-green-400 font-medium px-2 py-0.5 bg-green-400/10 rounded-full uppercase tracking-wide">
+              {liveFeed.length} items
+            </span>
+          </div>
 
-              <div className="border-t border-[#2a2d3a] my-3 pt-3">
-                <div className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">Optional Layers</div>
+          <div className="space-y-2 max-h-[280px] overflow-y-auto">
+            {liveFeed.slice(0, 10).map((item) => (
+              <div
+                key={item.id}
+                className="bg-[#0d0e14]/60 border border-[#2a2d3a] rounded p-2.5 hover:border-[#38bdf8]/30 transition-colors cursor-pointer"
+              >
+                <div className="flex items-start gap-2">
+                  <span className="text-sm mt-0.5 flex-shrink-0">
+                    {item.type === "treatment" && "💊"}
+                    {item.type === "symptom" && "🩺"}
+                    {item.type === "research" && "🔬"}
+                    {item.type === "biomarker" && "🧬"}
+                    {item.type === "advocacy" && "👥"}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[11px] text-white font-medium leading-tight">{item.title}</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">{item.description}</div>
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span className="text-[9px] text-[#38bdf8] bg-[#38bdf8]/10 px-1.5 py-0.5 rounded">
+                        {item.source}
+                      </span>
+                      <span className="text-[9px] text-slate-500">
+                        {new Date(item.timestamp).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
+            ))}
+          </div>
 
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="patients"
-                  checked={activeLayers.has("patients")}
-                  onChange={() => toggleLayer("patients")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.patients }}></span>
-                <span className="text-slate-400">Patients</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="medical"
-                  checked={activeLayers.has("medical")}
-                  onChange={() => toggleLayer("medical")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.medical }}></span>
-                <span className="text-slate-400">Medical Institutions</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="government"
-                  checked={activeLayers.has("government")}
-                  onChange={() => toggleLayer("government")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.government }}></span>
-                <span className="text-slate-400">Government</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="advocacy"
-                  checked={activeLayers.has("advocacy")}
-                  onChange={() => toggleLayer("advocacy")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.advocacy }}></span>
-                <span className="text-slate-400">Advocacy Groups</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="institutions"
-                  checked={activeLayers.has("institutions")}
-                  onChange={() => toggleLayer("institutions")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.institutions }}></span>
-                <span className="text-slate-400">Research Institutions</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="comorbidities"
-                  checked={activeLayers.has("comorbidities")}
-                  onChange={() => toggleLayer("comorbidities")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.comorbidities }}></span>
-                <span className="text-slate-400">Comorbidities (ME/CFS, Fibro, EDS, ...)</span>
-          </label>
+          <div className="mt-3 pt-3 border-t border-[#2a2d3a] flex items-center justify-between text-[10px]">
+            <span className="text-slate-400">Auto-refresh:</span>
+            <span className="text-[#38bdf8] font-medium">Every 5 min</span>
+          </div>
+        </section>
+      )}
+
+      <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded-lg p-4">
+        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Network Layers</h4>
+        <div className="space-y-2">
+          {["symptoms", "research", "mechanisms", "treatments", "media", "data", "data-source"].map((layer) => (
+            <label key={layer} className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:bg-[#1a1d29] p-1.5 rounded transition-colors">
+              <input
+                type="checkbox"
+                checked={activeLayers.has(layer)}
+                onChange={() => toggleLayer(layer)}
+                className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+              />
+              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: layerColors[layer] }}></span>
+              <span className="text-slate-400 flex-1">{layerLabels[layer]}</span>
+              <span className="text-[10px] text-slate-600 bg-[#1a1d29] px-1.5 py-0.5 rounded">
+                {networkStats.layerCounts[layer] || 0}
+              </span>
+            </label>
+          ))}
+
+          <div className="border-t border-[#2a2d3a] my-2 pt-2">
+            <div className="text-[9px] text-slate-500 uppercase tracking-wider mb-2">Additional Layers</div>
+          </div>
+
+          {["patients", "medical", "government", "advocacy", "institutions", "comorbidities"].map((layer) => (
+            <label key={layer} className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:bg-[#1a1d29] p-1.5 rounded transition-colors">
+              <input
+                type="checkbox"
+                checked={activeLayers.has(layer)}
+                onChange={() => toggleLayer(layer)}
+                className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+              />
+              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: layerColors[layer] }}></span>
+              <span className="text-slate-400 flex-1">{layerLabels[layer]}</span>
+              <span className="text-[10px] text-slate-600 bg-[#1a1d29] px-1.5 py-0.5 rounded">
+                {networkStats.layerCounts[layer] || 0}
+              </span>
+            </label>
+          ))}
         </div>
       </section>
 
-      <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded p-4">
-        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Data Sources</h4>
-        <div className="space-y-2.5 mb-4">
-          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-            <input
-              type="checkbox"
-              checked={activeDataSourceTypes.has("social-media")}
-              onChange={() => toggleDataSourceType("social-media")}
-              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-            />
-            <span className="text-slate-400">Social Media (Twitter/X)</span>
-          </label>
-          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-            <input
-              type="checkbox"
-              checked={activeDataSourceTypes.has("cohort-registry")}
-              onChange={() => toggleDataSourceType("cohort-registry")}
-              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-            />
-            <span className="text-slate-400">Cohorts & Registries</span>
-          </label>
-          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-            <input
-              type="checkbox"
-              checked={activeDataSourceTypes.has("omics-genetics")}
-              onChange={() => toggleDataSourceType("omics-genetics")}
-              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-            />
-            <span className="text-slate-400">Omics & Genetics</span>
-          </label>
-          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-            <input
-              type="checkbox"
-              checked={activeDataSourceTypes.has("clinical-review")}
-              onChange={() => toggleDataSourceType("clinical-review")}
-              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-            />
-            <span className="text-slate-400">Clinical Reviews</span>
-          </label>
+      <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded-lg p-4">
+        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Data Source Types</h4>
+        <div className="space-y-2 mb-4">
+          {[
+            { type: "social-media" as DataSourceType, label: "Social Media (Twitter/X)" },
+            { type: "cohort-registry" as DataSourceType, label: "Cohorts & Registries" },
+            { type: "omics-genetics" as DataSourceType, label: "Omics & Genetics" },
+            { type: "clinical-review" as DataSourceType, label: "Clinical Reviews" },
+          ].map(({ type, label }) => (
+            <label key={type} className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:bg-[#1a1d29] p-1.5 rounded transition-colors">
+              <input
+                type="checkbox"
+                checked={activeDataSourceTypes.has(type)}
+                onChange={() => toggleDataSourceType(type)}
+                className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+              />
+              <span className="text-slate-400">{label}</span>
+            </label>
+          ))}
         </div>
-        <div className="space-y-2">
+
+        <div className="space-y-2 max-h-[200px] overflow-y-auto">
           {dataSources
             .filter((ds) => activeDataSourceTypes.has(ds.type))
             .map((ds) => (
               <div
                 key={ds.id}
-                className="bg-[#1a1d29] rounded border border-[#2a2d3a] p-2 hover:border-[#38bdf8] transition-colors"
+                className="bg-[#1a1d29] rounded border border-[#2a2d3a] p-2.5 hover:border-[#38bdf8]/50 transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <div className="text-[11px] text-slate-300 font-medium truncate">{ds.label}</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">{ds.description}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{ds.description}</div>
                   </div>
                   <a
                     href={ds.url}
@@ -476,12 +505,7 @@ export function NetworkSidebar({
                     className="text-[#38bdf8] hover:text-[#0ea5e9] transition-colors flex-shrink-0"
                   >
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                      />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </a>
                 </div>
@@ -495,283 +519,153 @@ export function NetworkSidebar({
         </div>
       </section>
 
-      {liveFeed.length > 0 && (
-        <section className="bg-gradient-to-br from-[#1e2030] to-[#1a1c28] border border-[#38bdf8]/30 rounded p-4">
+      {cdcMetadata && (
+        <section className="bg-gradient-to-br from-[#0d0e14] to-[#13151f] border border-blue-500/20 rounded-lg p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-              </span>
-              Live Feed
+              <span className="w-2.5 h-2.5 bg-blue-500 rounded-full animate-pulse"></span>
+              CDC Post-COVID Data
             </h3>
-            <span className="text-[9px] text-green-400 font-medium px-2 py-0.5 bg-green-400/10 rounded-full uppercase tracking-wide">
-              LIVE
+            <span className="text-[9px] text-blue-400 font-medium px-2 py-0.5 bg-blue-400/10 rounded-full uppercase">
+              Official
             </span>
           </div>
 
-          <div className="text-[10px] text-slate-400 mb-3">
-            Showing latest {Math.min(liveFeed.length, 10)} discoveries
-          </div>
-
-          <div className="space-y-2 max-h-[300px] overflow-y-auto">
-            {liveFeed.slice(0, 10).map((item) => (
-              <div
-                key={item.id}
-                className="bg-[#0d0e14]/60 border border-[#2a2d3a] rounded p-2.5 hover:border-[#38bdf8]/30 transition-colors"
-              >
-                <div className="flex items-start gap-2">
-                  <span className="text-xs mt-0.5">
-                    {item.type === "treatment" && "💊"}
-                    {item.type === "symptom" && "🩺"}
-                    {item.type === "research" && "🔬"}
-                    {item.type === "biomarker" && "🧬"}
-                    {item.type === "advocacy" && "👥"}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[11px] text-white font-medium truncate">{item.title}</div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">{item.description}</div>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <span className="text-[9px] text-[#38bdf8] bg-[#38bdf8]/10 px-1.5 py-0.5 rounded">
-                        {item.source}
-                      </span>
-                      {currentTime && (
-                        <span className="text-[9px] text-slate-500">{new Date(item.timestamp).toLocaleTimeString()}</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-3 pt-3 border-t border-[#2a2d3a]">
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="text-slate-400">Update frequency:</span>
-              <span className="text-[#38bdf8] font-medium">5 min</span>
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            <div className="bg-[#1a1d28]/50 rounded p-2.5 border border-[#2a2d3a] text-center">
+              <div className="text-lg font-bold text-blue-400">{cdcMetadata.totalRecords.toLocaleString()}</div>
+              <div className="text-[9px] text-slate-500 uppercase">Records</div>
+            </div>
+            <div className="bg-[#1a1d28]/50 rounded p-2.5 border border-[#2a2d3a] text-center">
+              <div className="text-lg font-bold text-blue-400">{cdcMetadata.indicators}</div>
+              <div className="text-[9px] text-slate-500 uppercase">Indicators</div>
             </div>
           </div>
-        </section>
-      )}
 
-      {cdcMetadata && (
-        <section className="bg-gradient-to-br from-[#0d0e14] to-[#13151f] border border-[#38bdf8]/20 rounded p-4 shadow-lg">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-2">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-              </span>
-              Live Data Stream
-            </h3>
-            <span className="text-[10px] text-green-400 font-medium px-2 py-0.5 bg-green-400/10 rounded-full">
-              ACTIVE
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {/* Network Stats */}
-            <div className="bg-[#1a1d28]/50 rounded p-3 border border-[#2a2d3a]">
-              <div className="text-[10px] text-slate-500 uppercase tracking-wide mb-2">Network Overview</div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <div className="text-[11px] text-slate-400">Total Nodes</div>
-                  <div className="text-lg font-bold text-[#38bdf8] mt-1">{allNodes.length}</div>
-                  {discoveryMetadata?.newNodesCount !== undefined && discoveryMetadata.newNodesCount > 0 && (
-                    <div className="text-[9px] text-emerald-400">+{discoveryMetadata.newNodesCount} new</div>
-                  )}
-                </div>
-                <div>
-                  <div className="text-[11px] text-slate-400">Connections</div>
-                  <div className="text-lg font-bold text-[#38bdf8] mt-1">{allEdges.length}</div>
-                  {discoveryMetadata?.newEdgesCount !== undefined && discoveryMetadata.newEdgesCount > 0 && (
-                    <div className="text-[9px] text-emerald-400">+{discoveryMetadata.newEdgesCount} new</div>
-                  )}
-                </div>
-              </div>
-              <div className="mt-3 pt-3 border-t border-[#2a2d3a] grid grid-cols-2 gap-3 text-[11px]">
-                <div>
-                  <span className="text-slate-400">Visible: </span>
-                  <span className="text-white font-semibold">{filteredGraphData.nodes.length}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Visible: </span>
-                  <span className="text-white font-semibold">{filteredGraphData.edges.length}</span>
-                </div>
-              </div>
+          <div className="space-y-1.5 text-[11px]">
+            <div className="flex justify-between items-center">
+              <span className="text-slate-400">States tracked:</span>
+              <span className="text-white font-medium">{cdcMetadata.states}</span>
             </div>
-
-            {/* CDC Data Stats */}
-            <div className="bg-[#1a1d28]/50 rounded p-3 border border-[#2a2d3a]">
-              <div className="text-[10px] text-slate-500 uppercase tracking-wide mb-2">CDC Post-COVID Data</div>
-              <div className="space-y-2 text-[11px]">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Records</span>
-                  <span className="text-white font-semibold bg-[#38bdf8]/10 px-2 py-0.5 rounded">
-                    {cdcMetadata.totalRecords.toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Indicators</span>
-                  <span className="text-[#38bdf8] font-medium">{cdcMetadata.indicators}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Demographics</span>
-                  <span className="text-[#38bdf8] font-medium">{cdcMetadata.groups}</span>
-                </div>
-                <div className="flex justify-between items-center pt-2 border-t border-[#2a2d3a]">
-                  <span className="text-slate-400">Latest Period</span>
-                  <span className="text-white font-medium text-[10px]">{cdcMetadata.latestPeriod}</span>
-                </div>
-              </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-400">Demographics:</span>
+              <span className="text-white font-medium">{cdcMetadata.groups}</span>
             </div>
-
-            {/* Auto-Discovery Status */}
-            <div className="bg-gradient-to-br from-emerald-950/40 to-emerald-900/20 rounded p-3 border border-emerald-500/30">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <span className="absolute inline-flex h-2 w-2 animate-ping bg-emerald-400 rounded-full opacity-75"></span>
-                    <span className="relative inline-flex h-2 w-2 bg-emerald-500 rounded-full"></span>
-                  </div>
-                  <div className="text-[10px] text-emerald-400 uppercase tracking-wide font-semibold">
-                    Auto-Discovery
-                  </div>
-                </div>
-                <span className="text-[9px] text-emerald-400/70 bg-emerald-500/10 px-2 py-0.5 rounded">
-                  Every 5 min
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400 leading-relaxed">
-                Autonomously searches for new Long COVID research, clinical trials, treatments, and biomarkers
-              </div>
-            </div>
-
-            {/* Last Update */}
-            <div className="text-[10px] text-slate-500 text-center pt-2 border-t border-[#2a2d3a]">
-              Last updated: {currentTime}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {calculatedCdcStats && (
-        <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded p-4">
-          <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-            Live CDC Data
-          </h3>
-          <div className="text-[11px] text-slate-400 space-y-2">
-            <div className="flex justify-between">
-              <span>Post-COVID records:</span>
-              <span className="text-[#38bdf8] font-medium">{calculatedCdcStats.totalRecords}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Indicators tracked:</span>
-              <span className="text-[#38bdf8] font-medium">{calculatedCdcStats.indicators}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Latest period:</span>
-              <span className="text-white font-medium">{calculatedCdcStats.latestPeriod}</span>
+            <div className="flex justify-between items-center pt-2 border-t border-[#2a2d3a]">
+              <span className="text-slate-400">Latest period:</span>
+              <span className="text-blue-400 font-medium text-[10px]">{cdcMetadata.latestPeriod}</span>
             </div>
           </div>
         </section>
       )}
 
       {covidStats && covidStats.actuals && (
-        <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded p-4">
+        <section className="bg-[#0d0e14] border border-orange-500/20 rounded-lg p-4">
           <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></span>
-            COVID-19 Trends (US)
+            <span className="w-2.5 h-2.5 bg-orange-500 rounded-full animate-pulse"></span>
+            COVID-19 Current Status (US)
           </h3>
-          <div className="text-[11px] text-slate-400 space-y-2">
+          <div className="space-y-2 text-[11px]">
             {covidStats.actuals.hospitalBeds?.currentUsageCovid !== undefined && (
-              <div className="flex justify-between">
-                <span>Hospital beds (COVID):</span>
-                <span className="text-orange-400 font-medium">
+              <div className="flex justify-between items-center p-2 bg-[#1a1d29]/50 rounded">
+                <span className="text-slate-400">Hospital beds (COVID):</span>
+                <span className="text-orange-400 font-bold">
                   {covidStats.actuals.hospitalBeds.currentUsageCovid.toLocaleString()}
                 </span>
               </div>
             )}
             {covidStats.actuals.icuBeds?.currentUsageCovid !== undefined && (
-              <div className="flex justify-between">
-                <span>ICU beds (COVID):</span>
-                <span className="text-red-400 font-medium">
+              <div className="flex justify-between items-center p-2 bg-[#1a1d29]/50 rounded">
+                <span className="text-slate-400">ICU beds (COVID):</span>
+                <span className="text-red-400 font-bold">
                   {covidStats.actuals.icuBeds.currentUsageCovid.toLocaleString()}
                 </span>
               </div>
             )}
             {covidStats.metrics?.caseDensity !== undefined && (
-              <div className="flex justify-between">
-                <span>Case density:</span>
-                <span className="text-white font-medium">{covidStats.metrics.caseDensity.toFixed(1)}</span>
+              <div className="flex justify-between items-center p-2 bg-[#1a1d29]/50 rounded">
+                <span className="text-slate-400">Case density (per 100k):</span>
+                <span className="text-white font-bold">{covidStats.metrics.caseDensity.toFixed(1)}</span>
+              </div>
+            )}
+            {covidStats.metrics?.testPositivityRatio !== undefined && (
+              <div className="flex justify-between items-center p-2 bg-[#1a1d29]/50 rounded">
+                <span className="text-slate-400">Test positivity:</span>
+                <span className="text-yellow-400 font-bold">
+                  {(covidStats.metrics.testPositivityRatio * 100).toFixed(1)}%
+                </span>
               </div>
             )}
             {covidStats.lastUpdatedDate && (
-              <div className="pt-2 border-t border-[#2a2d3a] text-[10px] text-slate-600">
-                Updated: {new Date(covidStats.lastUpdatedDate).toLocaleDateString()}
+              <div className="pt-2 border-t border-[#2a2d3a] text-[10px] text-slate-500 text-center">
+                Last updated: {new Date(covidStats.lastUpdatedDate).toLocaleDateString()}
               </div>
             )}
           </div>
         </section>
       )}
 
-
-      <section>
-        <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Long COVID Network</h3>
-        <ol className="space-y-2 text-slate-300 text-[11px] list-decimal list-inside pl-1">
-          <li>
-            <span className="font-medium text-white">Symptoms</span> — reported symptoms and manifestations
-          </li>
-          <li>
-            <span className="font-medium text-white">Research Areas</span> — mechanisms and pathophysiology
-          </li>
-          <li>
-            <span className="font-medium text-white">Mechanisms</span> — EDS, POTS, microclots, MCAS, fibromyalgia
-          </li>
-          <li>
-            <span className="font-medium text-white">Treatments</span> — therapeutic approaches
-          </li>
-          <li>
-            <span className="font-medium text-white">Media & Commentators</span> — journalists and patient stories
-          </li>
-          <li>
-            <span className="font-medium text-white">Live Data & Demographics</span> — real-time updates and patient
-            data
-          </li>
-          <li>
-            <span className="font-medium text-white">Data Sources</span> — studies, cohorts, omics
-          </li>
-        </ol>
+      <section className="bg-gradient-to-br from-emerald-950/30 to-[#0d0e14] border border-emerald-500/20 rounded-lg p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="relative">
+            <span className="absolute inline-flex h-2.5 w-2.5 animate-ping bg-emerald-400 rounded-full opacity-75"></span>
+            <span className="relative inline-flex h-2.5 w-2.5 bg-emerald-500 rounded-full"></span>
+          </div>
+          <div className="text-[10px] text-emerald-400 uppercase tracking-wide font-semibold">
+            Auto-Discovery Engine
+          </div>
+        </div>
+        <div className="text-[11px] text-slate-400 leading-relaxed mb-3">
+          Continuously scanning NIH, PubMed, clinical trials, and patient communities for new Long COVID research.
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-[10px]">
+          <div className="bg-[#1a1d29]/50 rounded p-2 text-center">
+            <div className="text-emerald-400 font-bold">5 min</div>
+            <div className="text-slate-500">Scan interval</div>
+          </div>
+          <div className="bg-[#1a1d29]/50 rounded p-2 text-center">
+            <div className="text-emerald-400 font-bold">7+</div>
+            <div className="text-slate-500">Data sources</div>
+          </div>
+        </div>
       </section>
 
-      {/* Removed the original Network Layers section */}
-
-      {/* Removed the original Data Sources section */}
+      <section className="bg-[#0d0e14] border border-[#2a2d3a] rounded-lg p-4">
+        <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">About This Network</h3>
+        <div className="space-y-2 text-[11px] text-slate-400 leading-relaxed">
+          <p>
+            This interactive network visualizes the complex relationships between Long COVID symptoms, mechanisms, treatments, and research.
+          </p>
+          <p>
+            Data is aggregated from peer-reviewed research, clinical trials, CDC surveillance, and patient advocacy groups.
+          </p>
+        </div>
+        <div className="mt-3 pt-3 border-t border-[#2a2d3a]">
+          <div className="text-[10px] text-slate-500 flex items-center justify-between">
+            <span>Last updated:</span>
+            <span className="text-white">{currentTime}</span>
+          </div>
+        </div>
+      </section>
 
       {discoveryMetadata?.commitmentHash && (
-        <section className="bg-[#0d0e14] border border-amber-500/30 rounded p-4">
+        <section className="bg-[#0d0e14] border border-amber-500/30 rounded-lg p-4">
           <h3 className="text-amber-400 font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
-            <span>⚖️</span>
+            <span>&#9878;</span>
             Evidence Authentication
           </h3>
           <div className="text-[11px] text-slate-400 leading-relaxed mb-3">
-            This network is cryptographically sealed (SHA-256). Any tampering would invalidate the commitment hash.
+            Network data is cryptographically sealed (SHA-256). Tampering invalidates the hash.
           </div>
           <div className="bg-[#1a1c28] border border-[#2a2d3a] rounded p-2.5">
             <div className="text-[9px] text-slate-500 uppercase tracking-wide mb-1">Commitment Hash</div>
-            <div className="text-[10px] text-amber-400 font-mono break-all leading-relaxed">
+            <div className="text-[9px] text-amber-400 font-mono break-all leading-relaxed">
               {discoveryMetadata.commitmentHash}
             </div>
           </div>
-          <div className="mt-2 text-[10px] text-slate-500">
-            Sealed: {new Date(discoveryMetadata.lastDiscovery).toLocaleDateString()}
-          </div>
-          <div className="mt-3 pt-3 border-t border-[#2a2d3a]">
-            <div className="text-[11px] text-slate-400">
-              <span className="font-semibold text-white">Total archived:</span> {fullGraphData.nodes.length} nodes,{" "}
-              {fullGraphData.edges.length} connections
-            </div>
+          <div className="mt-2 text-[10px] text-slate-500 flex items-center justify-between">
+            <span>Archived:</span>
+            <span>{networkStats.totalNodes} nodes, {networkStats.totalEdges} edges</span>
           </div>
         </section>
       )}
