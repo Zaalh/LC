@@ -87,6 +87,7 @@ export default async function Page() {
           layer: n.layer,
           stance: n.stance,
           emoji: n.emoji,
+          dataSourceType: n.data_source_type,
         })),
         edges:
           dbEdges?.map((e: any) => ({

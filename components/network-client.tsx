@@ -47,6 +47,7 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
               layer: n.type,
               stance: n.metadata?.stance,
               emoji: n.metadata?.emoji,
+              dataSourceType: n.dataSourceType || n.metadata?.dataSourceType,
             })),
             edges: data.edges.map((e: any) => ({
               id: e.id || `${e.source}-${e.target}`,

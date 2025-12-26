@@ -66,12 +66,14 @@ export async function GET() {
         label: node.label,
         type: node.layer || "unknown",
         group: node.cluster || node.stance || "default",
+        dataSourceType: node.data_source_type || null,
         metadata: {
           stance: node.stance,
           cluster: node.cluster,
           layer: node.layer,
           emoji: node.emoji,
           source: node.source,
+          dataSourceType: node.data_source_type,
         },
       })),
       edges: (edges || []).map((edge) => ({
