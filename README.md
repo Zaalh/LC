@@ -14,7 +14,7 @@ Deze applicatie biedt een visuele weergave van het Long COVID onderzoeksnetwerk,
 
 ## Technologie Stack
 
-- **Framework**: Next.js 15.5.9 met React 19
+- **Framework**: Next.js 14.2.35 met React 18
 - **Database**: Supabase (PostgreSQL met Row Level Security)
 - **Styling**: Tailwind CSS met shadcn/ui componenten
 - **Graaf Visualisatie**: Force-directed graph layout
