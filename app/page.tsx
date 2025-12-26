@@ -13,8 +13,8 @@ export default async function Page() {
   let discoveryMetadata: DiscoveryMetadata | null = null
   let liveFeedData: any[] = []
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://vvenohmemvozblcjwcyc.supabase.co"
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ2ZW5vaG1lbXZvemJsY2p3Y3ljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY2OTM1NzIsImV4cCI6MjA4MjI2OTU3Mn0.jQmid_HagXaOHnGbXrKv917ZLIKSFI8INmLjrO9K6OI"
 
   if (!supabaseUrl || !supabaseKey) {
     console.log("[v0] Supabase not configured, using initial graph data")
@@ -130,9 +130,8 @@ export default async function Page() {
     }
   }
 
-  // Auto-clean duplicates
-  const { cleaned: cleanedNodes, removed: nodesRemoved } = deduplicateNodes(initialGraphData.nodes)
-  const { cleaned: cleanedEdges, removed: edgesRemoved } = deduplicateEdges(initialGraphData.edges)
+  const { cleaned: cleanedNodes, removed: nodesRemoved } = deduplicateNodes(enrichedGraphData.nodes)
+  const { cleaned: cleanedEdges, removed: edgesRemoved } = deduplicateEdges(enrichedGraphData.edges)
 
   if (nodesRemoved > 0 || edgesRemoved > 0) {
     console.log(`[v0] ✨ Auto-cleaned: ${nodesRemoved} duplicate nodes, ${edgesRemoved} duplicate edges`)
