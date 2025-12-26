@@ -72,14 +72,16 @@ export function NetworkGraph({
   const transformRef = useRef<ViewTransform>({ x: 0, y: 0, scale: 1 })
   const clusterSpreadRef = useRef<ClusterSpreadSettings>(clusterSpread)
   const globalSpreadRef = useRef<number>(globalSpread)
+  const targetClusterSpreadRef = useRef<ClusterSpreadSettings>(clusterSpread)
+  const targetGlobalSpreadRef = useRef<number>(globalSpread)
 
   useEffect(() => {
     transformRef.current = transform
   }, [transform])
 
   useEffect(() => {
-    clusterSpreadRef.current = clusterSpread
-    globalSpreadRef.current = globalSpread
+    targetClusterSpreadRef.current = clusterSpread
+    targetGlobalSpreadRef.current = globalSpread
   }, [clusterSpread, globalSpread])
 
   const getNodesWithinHops = (nodeId: string, hops: number): Set<string> => {
@@ -188,7 +190,17 @@ export function NetworkGraph({
       ctx.scale(t.scale, t.scale)
       ctx.translate(-baseWidth / 2 + t.x, -baseHeight / 2 + t.y)
 
-      if (frame < 500 && !isDragging) {
+      const lerpSpeed = 0.05
+      globalSpreadRef.current += (targetGlobalSpreadRef.current - globalSpreadRef.current) * lerpSpeed
+      Object.keys(targetClusterSpreadRef.current).forEach((cluster) => {
+        const target = targetClusterSpreadRef.current[cluster] ?? 100
+        const current = clusterSpreadRef.current[cluster] ?? 100
+        clusterSpreadRef.current[cluster] = current + (target - current) * lerpSpeed
+      })
+
+      const spreadChanged = Math.abs(globalSpreadRef.current - targetGlobalSpreadRef.current) > 0.5
+
+      if ((frame < 500 || spreadChanged) && !isDragging) {
         const getSpreadFactor = (cluster: string): number => {
           const global = globalSpreadRef.current / 100
           const perCluster = (clusterSpreadRef.current[cluster] ?? 100) / 100
@@ -238,8 +250,9 @@ export function NetworkGraph({
             }
           })
 
-          node.vx! *= 0.85
-          node.vy! *= 0.85
+          const damping = spreadChanged ? 0.7 : 0.85
+          node.vx! *= damping
+          node.vy! *= damping
           node.x! += node.vx
           node.y! += node.vy
 
