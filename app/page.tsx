@@ -18,11 +18,23 @@ export default async function Page() {
 
   if (!supabaseUrl || !supabaseKey) {
     console.log("[v0] Supabase not configured, using initial graph data")
+    const fallbackHash = await generateCommitmentHash({
+      nodes: initialGraphData.nodes,
+      edges: initialGraphData.edges,
+      timestamp: new Date().toISOString(),
+    })
     return (
       <NetworkClient
         initialGraphData={initialGraphData}
         cdcMetadata={null}
-        discoveryMetadata={null}
+        discoveryMetadata={{
+          newNodesCount: 0,
+          newEdgesCount: 0,
+          lastDiscovery: new Date().toISOString(),
+          sources: [],
+          liveFeed: [],
+          commitmentHash: fallbackHash,
+        }}
       />
     )
   }
@@ -205,6 +217,38 @@ export default async function Page() {
     )
   } catch (error) {
     console.error("[v0] ❌ Discovery failed:", error)
+
+    const fallbackHash = await generateCommitmentHash({
+      nodes: enrichedGraphData.nodes,
+      edges: enrichedGraphData.edges,
+      timestamp: new Date().toISOString(),
+    })
+
+    discoveryMetadata = {
+      newNodesCount: 0,
+      newEdgesCount: 0,
+      lastDiscovery: new Date().toISOString(),
+      sources: [],
+      liveFeed: [],
+      commitmentHash: fallbackHash,
+    }
+  }
+
+  if (!discoveryMetadata) {
+    const fallbackHash = await generateCommitmentHash({
+      nodes: enrichedGraphData.nodes,
+      edges: enrichedGraphData.edges,
+      timestamp: new Date().toISOString(),
+    })
+
+    discoveryMetadata = {
+      newNodesCount: 0,
+      newEdgesCount: 0,
+      lastDiscovery: new Date().toISOString(),
+      sources: [],
+      liveFeed: [],
+      commitmentHash: fallbackHash,
+    }
   }
 
   return (
