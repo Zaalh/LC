@@ -49,7 +49,7 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
               emoji: n.metadata?.emoji,
             })),
             edges: data.edges.map((e: any) => ({
-              id: `${e.source}-${e.target}`,
+              id: e.id || `${e.source}-${e.target}`,
               source: e.source,
               target: e.target,
               relation: e.relation,

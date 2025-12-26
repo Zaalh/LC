@@ -24,6 +24,7 @@ export async function GET() {
         },
       })),
       edges: initialGraphData.edges.map((edge) => ({
+        id: edge.id,
         source: edge.source,
         target: edge.target,
         relation: edge.relation || "related",
@@ -74,6 +75,7 @@ export async function GET() {
         },
       })),
       edges: (edges || []).map((edge) => ({
+        id: edge.id,
         source: edge.source,
         target: edge.target,
         relation: edge.relation || "related",
@@ -123,6 +125,7 @@ export async function GET() {
         },
       })),
       edges: initialGraphData.edges.map((edge) => ({
+        id: edge.id,
         source: edge.source,
         target: edge.target,
         relation: edge.relation || "related",
