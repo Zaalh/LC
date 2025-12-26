@@ -5,14 +5,27 @@ import { validateGraphData, deduplicateNodes, deduplicateEdges } from "@/lib/gra
 import type { DiscoveryMetadata } from "@/components/types"
 import { createClient } from "@supabase/supabase-js"
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+export const dynamic = "force-dynamic"
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
 
 export default async function Page() {
   let cdcMetadata = null
   let enrichedGraphData = initialGraphData
   let discoveryMetadata: DiscoveryMetadata | null = null
   let liveFeedData: any[] = []
+
+  if (!supabaseUrl || !supabaseKey) {
+    console.log("[v0] Supabase not configured, using initial graph data")
+    return (
+      <NetworkClient
+        initialGraphData={initialGraphData}
+        cdcMetadata={null}
+        discoveryMetadata={null}
+      />
+    )
+  }
 
   const supabase = createClient(supabaseUrl, supabaseKey)
 
