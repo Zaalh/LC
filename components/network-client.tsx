@@ -33,13 +33,25 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
         console.log(`[Client] Discovery complete: ${result.stats.nodesFound} new nodes, ${result.stats.edgesFound} new edges`)
         setLastDiscovery(new Date().toISOString())
 
-        const dataResponse = await fetch("/api/discover")
+        const dataResponse = await fetch("/api/longcovid-network")
         const data = await dataResponse.json()
 
         if (data.nodes && data.edges) {
           const newGraphData: GraphData = {
-            nodes: data.nodes,
-            edges: data.edges,
+            nodes: data.nodes.map((n: any) => ({
+              id: n.id,
+              label: n.label,
+              cluster: n.group,
+              layer: n.type,
+              stance: n.metadata?.stance,
+              emoji: n.metadata?.emoji,
+            })),
+            edges: data.edges.map((e: any) => ({
+              id: `${e.source}-${e.target}`,
+              source: e.source,
+              target: e.target,
+              relation: e.relation,
+            })),
           }
           setGraphData(newGraphData)
           setFilteredGraphData(newGraphData)
@@ -53,23 +65,6 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
   }
 
   useEffect(() => {
-    const initializeApp = async () => {
-      try {
-        const seedResponse = await fetch("/api/seed", { method: "POST" })
-        const seedResult = await seedResponse.json()
-
-        if (seedResult.success) {
-          console.log(`[Client] Database seeded with ${seedResult.nodes} nodes and ${seedResult.edges} edges`)
-        }
-      } catch (error) {
-        console.error("[Client] Seed check error:", error)
-      }
-
-      runDiscovery()
-    }
-
-    initializeApp()
-
     intervalRef.current = setInterval(() => {
       runDiscovery()
     }, 5 * 60 * 1000)
