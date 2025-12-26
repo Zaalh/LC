@@ -784,8 +784,9 @@ export function NetworkGraph({
             <div className="text-[9px] text-slate-500 text-center">Speed</div>
             <input
               type="range"
-              min="10"
+              min="5"
               max="100"
+              step="5"
               value={rotateSpeed}
               onChange={(e) => setRotateSpeed(Number(e.target.value))}
               className="w-16 h-1.5 accent-cyan-500 cursor-pointer"
