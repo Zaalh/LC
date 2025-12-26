@@ -122,8 +122,8 @@ export function NetworkGraph({
     const centerX = baseWidth / 2
     const centerY = baseHeight / 2
 
-    const spreadX = Math.min(baseWidth * 0.35, 350)
-    const spreadY = Math.min(baseHeight * 0.35, 300)
+    const spreadX = Math.min(baseWidth * 0.42, 450)
+    const spreadY = Math.min(baseHeight * 0.42, 400)
 
     const clusterPositions: Record<string, { x: number; y: number }> = {
       "Symptoms": { x: centerX - spreadX * 0.6, y: centerY - spreadY * 0.3 },
@@ -147,7 +147,7 @@ export function NetworkGraph({
       if (!node.x || !node.y) {
         const clusterPos = clusterPositions[node.cluster] || { x: centerX, y: centerY }
         const angle = Math.random() * 2 * Math.PI
-        const dist = Math.random() * 80
+        const dist = Math.random() * 150 + 30
         node.x = clusterPos.x + Math.cos(angle) * dist
         node.y = clusterPos.y + Math.sin(angle) * dist
         node.vx = 0
@@ -170,7 +170,7 @@ export function NetworkGraph({
       ctx.scale(t.scale, t.scale)
       ctx.translate(-baseWidth / 2 + t.x, -baseHeight / 2 + t.y)
 
-      if (frame < 300 && !isDragging) {
+      if (frame < 500 && !isDragging) {
         graphData.nodes.forEach((node) => {
           if (draggedNodeRef.current === node.id) return
 
@@ -187,9 +187,11 @@ export function NetworkGraph({
               const dx = node.x! - other.x!
               const dy = node.y! - other.y!
               const dist = Math.sqrt(dx * dx + dy * dy) + 0.1
-              const force = 1500 / (dist * dist)
-              node.vx! += (dx / dist) * force
-              node.vy! += (dy / dist) * force
+              const minDist = 60
+              const repulsionForce = 4000 / (dist * dist)
+              const separationForce = dist < minDist ? (minDist - dist) * 0.5 : 0
+              node.vx! += (dx / dist) * (repulsionForce + separationForce)
+              node.vy! += (dy / dist) * (repulsionForce + separationForce)
             }
           })
 
@@ -200,8 +202,8 @@ export function NetworkGraph({
                 const dx = target.x! - node.x!
                 const dy = target.y! - node.y!
                 const dist = Math.sqrt(dx * dx + dy * dy)
-                const optimalDist = 120
-                const force = (dist - optimalDist) * 0.008
+                const optimalDist = 180
+                const force = (dist - optimalDist) * 0.005
                 node.vx! += (dx / (dist + 0.1)) * force
                 node.vy! += (dy / (dist + 0.1)) * force
               }
@@ -213,8 +215,8 @@ export function NetworkGraph({
           node.x! += node.vx
           node.y! += node.vy
 
-          node.x! = Math.max(60, Math.min(baseWidth - 60, node.x!))
-          node.y! = Math.max(60, Math.min(baseHeight - 60, node.y!))
+          node.x! = Math.max(-200, Math.min(baseWidth + 200, node.x!))
+          node.y! = Math.max(-200, Math.min(baseHeight + 200, node.y!))
         })
       }
 
