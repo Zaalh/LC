@@ -16,7 +16,7 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
   const [filteredGraphData, setFilteredGraphData] = useState<GraphData>(initialGraphData)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [isDiscovering, setIsDiscovering] = useState(false)
-  const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>([])
+  const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>(initialDiscoveryMetadata?.liveFeed || [])
   const [discoveryMetadata, setDiscoveryMetadata] = useState<DiscoveryMetadata | null>(initialDiscoveryMetadata || null)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const previousNodeCount = useRef(initialGraphData.nodes.length)
@@ -125,7 +125,7 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
         </div>
       )}
       <div className="flex flex-1 overflow-hidden">
-        <div className="w-80 flex-shrink-0 overflow-hidden">
+        <div className="w-[340px] flex-shrink-0 overflow-hidden">
           <NetworkSidebar
             fullGraphData={graphData}
             onFilteredDataChange={setFilteredGraphData}
