@@ -682,22 +682,25 @@ export function NetworkGraph({
     if (!canvas) return
 
     const rect = canvas.getBoundingClientRect()
-    const padding = 100
+    const padding = 80
     const graphWidth = maxX - minX + padding * 2
     const graphHeight = maxY - minY + padding * 2
 
     const scaleX = rect.width / graphWidth
     const scaleY = rect.height / graphHeight
-    const newScale = Math.min(scaleX, scaleY, 1.5)
+    const newScale = Math.max(Math.min(scaleX, scaleY, 1.5), 0.3)
 
     const centerGraphX = (minX + maxX) / 2
     const centerGraphY = (minY + maxY) / 2
     const centerCanvasX = rect.width / 2
     const centerCanvasY = rect.height / 2
 
+    const offsetX = (centerCanvasX - centerGraphX)
+    const offsetY = (centerCanvasY - centerGraphY)
+
     setTransform({
-      x: centerCanvasX - centerGraphX,
-      y: centerCanvasY - centerGraphY,
+      x: offsetX,
+      y: offsetY,
       scale: newScale
     })
   }
