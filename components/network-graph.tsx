@@ -1,8 +1,14 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useCallback } from "react"
 import type { GraphData } from "./types"
+
+interface ViewTransform {
+  x: number
+  y: number
+  scale: number
+}
 
 const clusterColors: Record<string, string> = {
   "Symptoms": "#f43f5e",
@@ -50,7 +56,15 @@ export function NetworkGraph({
   const [selectedNode, setSelectedNode] = useState<string | null>(null)
   const [focusMode, setFocusMode] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  const [isPanning, setIsPanning] = useState(false)
+  const [transform, setTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 })
   const draggedNodeRef = useRef<string | null>(null)
+  const lastPanPos = useRef<{ x: number; y: number } | null>(null)
+  const transformRef = useRef<ViewTransform>({ x: 0, y: 0, scale: 1 })
+
+  useEffect(() => {
+    transformRef.current = transform
+  }, [transform])
 
   const getNodesWithinHops = (nodeId: string, hops: number): Set<string> => {
     const visited = new Set<string>([nodeId])
@@ -103,25 +117,30 @@ export function NetworkGraph({
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = "high"
 
-    const centerX = canvas.width / dpr / 2
-    const centerY = canvas.height / dpr / 2
+    const baseWidth = canvas.width / dpr
+    const baseHeight = canvas.height / dpr
+    const centerX = baseWidth / 2
+    const centerY = baseHeight / 2
+
+    const spreadX = Math.min(baseWidth * 0.35, 350)
+    const spreadY = Math.min(baseHeight * 0.35, 300)
 
     const clusterPositions: Record<string, { x: number; y: number }> = {
-      "Symptoms": { x: centerX - 200, y: centerY - 100 },
-      "Research Areas": { x: centerX + 200, y: centerY - 50 },
-      "Biomedical Mechanisms": { x: centerX, y: centerY + 150 },
-      "Treatments": { x: centerX + 300, y: centerY + 100 },
-      "Data Sources": { x: centerX - 350, y: centerY + 200 },
-      "Medical Experts": { x: centerX - 300, y: centerY - 250 },
-      "Healthcare Institutions": { x: centerX + 300, y: centerY - 200 },
-      "Patient Advocacy": { x: centerX - 100, y: centerY + 300 },
-      "Policy Makers": { x: centerX, y: centerY - 350 },
-      "Comorbidities & Overlaps": { x: centerX + 150, y: centerY + 250 },
-      "Symptom Clusters": { x: centerX - 350, y: centerY },
-      "Biomarkers": { x: centerX + 350, y: centerY },
-      "Guidelines & Definitions": { x: centerX - 200, y: centerY - 300 },
-      "Trials & Interventions": { x: centerX + 200, y: centerY + 300 },
-      "Trial Registries": { x: centerX + 350, y: centerY - 100 },
+      "Symptoms": { x: centerX - spreadX * 0.6, y: centerY - spreadY * 0.3 },
+      "Research Areas": { x: centerX + spreadX * 0.6, y: centerY - spreadY * 0.15 },
+      "Biomedical Mechanisms": { x: centerX, y: centerY + spreadY * 0.5 },
+      "Treatments": { x: centerX + spreadX * 0.85, y: centerY + spreadY * 0.3 },
+      "Data Sources": { x: centerX - spreadX, y: centerY + spreadY * 0.65 },
+      "Medical Experts": { x: centerX - spreadX * 0.85, y: centerY - spreadY * 0.8 },
+      "Healthcare Institutions": { x: centerX + spreadX * 0.85, y: centerY - spreadY * 0.65 },
+      "Patient Advocacy": { x: centerX - spreadX * 0.3, y: centerY + spreadY },
+      "Policy Makers": { x: centerX, y: centerY - spreadY },
+      "Comorbidities & Overlaps": { x: centerX + spreadX * 0.45, y: centerY + spreadY * 0.8 },
+      "Symptom Clusters": { x: centerX - spreadX, y: centerY },
+      "Biomarkers": { x: centerX + spreadX, y: centerY },
+      "Guidelines & Definitions": { x: centerX - spreadX * 0.6, y: centerY - spreadY },
+      "Trials & Interventions": { x: centerX + spreadX * 0.6, y: centerY + spreadY },
+      "Trial Registries": { x: centerX + spreadX, y: centerY - spreadY * 0.3 },
     }
 
     graphData.nodes.forEach((node) => {
@@ -141,9 +160,15 @@ export function NetworkGraph({
 
     const animate = () => {
       frame++
+      const t = transformRef.current
 
       ctx.fillStyle = "#0a0b0f"
-      ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr)
+      ctx.fillRect(0, 0, baseWidth, baseHeight)
+
+      ctx.save()
+      ctx.translate(baseWidth / 2, baseHeight / 2)
+      ctx.scale(t.scale, t.scale)
+      ctx.translate(-baseWidth / 2 + t.x, -baseHeight / 2 + t.y)
 
       if (frame < 300 && !isDragging) {
         graphData.nodes.forEach((node) => {
@@ -188,8 +213,8 @@ export function NetworkGraph({
           node.x! += node.vx
           node.y! += node.vy
 
-          node.x! = Math.max(60, Math.min(canvas.width / dpr - 60, node.x!))
-          node.y! = Math.max(60, Math.min(canvas.height / dpr - 60, node.y!))
+          node.x! = Math.max(60, Math.min(baseWidth - 60, node.x!))
+          node.y! = Math.max(60, Math.min(baseHeight - 60, node.y!))
         })
       }
 
@@ -402,8 +427,10 @@ export function NetworkGraph({
         ctx.globalAlpha = 1
       })
 
+      ctx.restore()
+
       const legendX = 20
-      const legendY = canvas.height / dpr - 220
+      const legendY = baseHeight - 220
       const legendWidth = 200
       const legendItemHeight = 18
       const legendItems = [
@@ -463,13 +490,29 @@ export function NetworkGraph({
     }
   }, [graphData, hoveredNode, selectedNode, isDragging, focusMode, visibleNodesInFocus])
 
+  const screenToWorld = useCallback((screenX: number, screenY: number, canvasWidth: number, canvasHeight: number) => {
+    const t = transform
+    const worldX = (screenX - canvasWidth / 2) / t.scale + canvasWidth / 2 - t.x
+    const worldY = (screenY - canvasHeight / 2) / t.scale + canvasHeight / 2 - t.y
+    return { x: worldX, y: worldY }
+  }, [transform])
+
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current
     if (!canvas) return
 
     const rect = canvas.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
+    const screenX = e.clientX - rect.left
+    const screenY = e.clientY - rect.top
+    const { x, y } = screenToWorld(screenX, screenY, rect.width, rect.height)
+
+    if (isPanning && lastPanPos.current) {
+      const dx = (screenX - lastPanPos.current.x) / transform.scale
+      const dy = (screenY - lastPanPos.current.y) / transform.scale
+      setTransform(prev => ({ ...prev, x: prev.x + dx, y: prev.y + dy }))
+      lastPanPos.current = { x: screenX, y: screenY }
+      return
+    }
 
     if (isDragging && draggedNodeRef.current) {
       const node = graphData.nodes.find((n) => n.id === draggedNodeRef.current)
@@ -485,7 +528,7 @@ export function NetworkGraph({
     const hovered = graphData.nodes.find((node) => {
       const dx = x - node.x!
       const dy = y - node.y!
-      return Math.sqrt(dx * dx + dy * dy) < 25
+      return Math.sqrt(dx * dx + dy * dy) < 25 / transform.scale
     })
 
     setHoveredNode(hovered?.id || null)
@@ -493,7 +536,7 @@ export function NetworkGraph({
     if (hovered) {
       canvas.style.cursor = "pointer"
     } else {
-      canvas.style.cursor = "default"
+      canvas.style.cursor = isPanning ? "grabbing" : "grab"
     }
   }
 
@@ -502,13 +545,14 @@ export function NetworkGraph({
     if (!canvas) return
 
     const rect = canvas.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
+    const screenX = e.clientX - rect.left
+    const screenY = e.clientY - rect.top
+    const { x, y } = screenToWorld(screenX, screenY, rect.width, rect.height)
 
     const clicked = graphData.nodes.find((node) => {
       const dx = x - node.x!
       const dy = y - node.y!
-      return Math.sqrt(dx * dx + dy * dy) < 15
+      return Math.sqrt(dx * dx + dy * dy) < 15 / transform.scale
     })
 
     if (clicked) {
@@ -517,31 +561,105 @@ export function NetworkGraph({
       setIsDragging(true)
       draggedNodeRef.current = clicked.id
     } else {
-      setSelectedNode(null)
-      onNodeSelect?.(null)
+      setIsPanning(true)
+      lastPanPos.current = { x: screenX, y: screenY }
+      canvas.style.cursor = "grabbing"
     }
   }
 
   const handleMouseUp = () => {
     setIsDragging(false)
+    setIsPanning(false)
     draggedNodeRef.current = null
+    lastPanPos.current = null
+  }
+
+  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    e.preventDefault()
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const rect = canvas.getBoundingClientRect()
+    const delta = e.deltaY > 0 ? 0.9 : 1.1
+    const newScale = Math.min(Math.max(transform.scale * delta, 0.3), 3)
+
+    setTransform(prev => ({
+      ...prev,
+      scale: newScale
+    }))
+  }
+
+  const resetView = () => {
+    setTransform({ x: 0, y: 0, scale: 1 })
+  }
+
+  const fitToView = () => {
+    if (graphData.nodes.length === 0) return
+
+    let minX = Infinity, maxX = -Infinity
+    let minY = Infinity, maxY = -Infinity
+
+    graphData.nodes.forEach(node => {
+      if (node.x !== undefined && node.y !== undefined) {
+        minX = Math.min(minX, node.x)
+        maxX = Math.max(maxX, node.x)
+        minY = Math.min(minY, node.y)
+        maxY = Math.max(maxY, node.y)
+      }
+    })
+
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const rect = canvas.getBoundingClientRect()
+    const padding = 100
+    const graphWidth = maxX - minX + padding * 2
+    const graphHeight = maxY - minY + padding * 2
+
+    const scaleX = rect.width / graphWidth
+    const scaleY = rect.height / graphHeight
+    const newScale = Math.min(scaleX, scaleY, 1.5)
+
+    const centerGraphX = (minX + maxX) / 2
+    const centerGraphY = (minY + maxY) / 2
+    const centerCanvasX = rect.width / 2
+    const centerCanvasY = rect.height / 2
+
+    setTransform({
+      x: centerCanvasX - centerGraphX,
+      y: centerCanvasY - centerGraphY,
+      scale: newScale
+    })
   }
 
   return (
     <div ref={containerRef} className="relative w-full h-full bg-[#0a0b0f] border-l border-[#2a2d3a]">
       <canvas
         ref={canvasRef}
-        className="w-full h-full cursor-pointer"
+        className="w-full h-full cursor-grab"
         onMouseMove={handleMouseMove}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onWheel={handleWheel}
       />
       <div className="absolute top-4 right-4 flex gap-2">
         <button
-          onClick={() => {
-            setFocusMode(!focusMode)
-          }}
+          onClick={fitToView}
+          className="px-3 py-1.5 rounded text-[11px] font-medium bg-[#13151f]/90 text-slate-400 border border-[#2a2d3a] hover:text-white transition-colors"
+          title="Fit all nodes in view"
+        >
+          Fit View
+        </button>
+        <button
+          onClick={resetView}
+          className="px-3 py-1.5 rounded text-[11px] font-medium bg-[#13151f]/90 text-slate-400 border border-[#2a2d3a] hover:text-white transition-colors"
+          title="Reset zoom and pan"
+        >
+          Reset
+        </button>
+        <button
+          onClick={() => setFocusMode(!focusMode)}
           className={`px-3 py-1.5 rounded text-[11px] font-medium transition-colors ${
             focusMode
               ? "bg-emerald-500 text-white"
@@ -559,9 +677,26 @@ export function NetworkGraph({
             }}
             className="px-3 py-1.5 rounded text-[11px] font-medium bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 transition-colors"
           >
-            Clear Selection
+            Clear
           </button>
         )}
+      </div>
+      <div className="absolute top-4 left-4 flex flex-col gap-1 bg-[#13151f]/90 border border-[#2a2d3a] rounded p-2">
+        <button
+          onClick={() => setTransform(prev => ({ ...prev, scale: Math.min(prev.scale * 1.2, 3) }))}
+          className="w-7 h-7 rounded text-slate-400 hover:text-white hover:bg-[#2a2d3a] transition-colors flex items-center justify-center text-lg font-medium"
+        >
+          +
+        </button>
+        <div className="text-[9px] text-slate-500 text-center py-0.5">
+          {Math.round(transform.scale * 100)}%
+        </div>
+        <button
+          onClick={() => setTransform(prev => ({ ...prev, scale: Math.max(prev.scale * 0.8, 0.3) }))}
+          className="w-7 h-7 rounded text-slate-400 hover:text-white hover:bg-[#2a2d3a] transition-colors flex items-center justify-center text-lg font-medium"
+        >
+          -
+        </button>
       </div>
       <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#13151f]/90 border border-[#2a2d3a] rounded px-4 py-2 text-[11px] text-slate-400">
         Long COVID Research Network | {graphData.nodes.length} nodes | {graphData.edges.length} connections
