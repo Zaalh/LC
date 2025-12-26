@@ -67,6 +67,9 @@ export function NetworkGraph({
   const [isDragging, setIsDragging] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
   const [transform, setTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 })
+  const [autoRotate, setAutoRotate] = useState(false)
+  const [rotateSpeed, setRotateSpeed] = useState(50)
+  const rotationAngleRef = useRef(0)
   const draggedNodeRef = useRef<string | null>(null)
   const lastPanPos = useRef<{ x: number; y: number } | null>(null)
   const transformRef = useRef<ViewTransform>({ x: 0, y: 0, scale: 1 })
@@ -83,6 +86,13 @@ export function NetworkGraph({
     targetClusterSpreadRef.current = clusterSpread
     targetGlobalSpreadRef.current = globalSpread
   }, [clusterSpread, globalSpread])
+
+  const autoRotateRef = useRef(autoRotate)
+  const rotateSpeedRef = useRef(rotateSpeed)
+  useEffect(() => {
+    autoRotateRef.current = autoRotate
+    rotateSpeedRef.current = rotateSpeed
+  }, [autoRotate, rotateSpeed])
 
   const getNodesWithinHops = (nodeId: string, hops: number): Set<string> => {
     const visited = new Set<string>([nodeId])
@@ -258,6 +268,23 @@ export function NetworkGraph({
 
           node.x! = Math.max(-200, Math.min(baseWidth + 200, node.x!))
           node.y! = Math.max(-200, Math.min(baseHeight + 200, node.y!))
+        })
+      }
+
+      if (autoRotateRef.current && !isDragging && !isPanning) {
+        const speed = (rotateSpeedRef.current / 50) * 0.002
+        rotationAngleRef.current += speed
+
+        graphData.nodes.forEach((node) => {
+          if (draggedNodeRef.current === node.id) return
+
+          const dx = node.x! - centerX
+          const dy = node.y! - centerY
+          const cos = Math.cos(speed)
+          const sin = Math.sin(speed)
+
+          node.x = centerX + (dx * cos - dy * sin)
+          node.y = centerY + (dx * sin + dy * cos)
         })
       }
 
@@ -531,7 +558,7 @@ export function NetworkGraph({
         cancelAnimationFrame(animationId)
       }
     }
-  }, [graphData, hoveredNode, selectedNode, isDragging, focusMode, visibleNodesInFocus])
+  }, [graphData, hoveredNode, selectedNode, isDragging, isPanning, focusMode, visibleNodesInFocus])
 
   const screenToWorld = useCallback((screenX: number, screenY: number, canvasWidth: number, canvasHeight: number) => {
     const t = transform
@@ -711,6 +738,16 @@ export function NetworkGraph({
         >
           {focusMode ? "Focus: ON" : "Focus: OFF"}
         </button>
+        <button
+          onClick={() => setAutoRotate(!autoRotate)}
+          className={`px-3 py-1.5 rounded text-[11px] font-medium transition-colors ${
+            autoRotate
+              ? "bg-cyan-500 text-white"
+              : "bg-[#13151f]/90 text-slate-400 border border-[#2a2d3a] hover:text-white"
+          }`}
+        >
+          {autoRotate ? "Rotate: ON" : "Rotate: OFF"}
+        </button>
         {selectedNode && (
           <button
             onClick={() => {
@@ -724,22 +761,38 @@ export function NetworkGraph({
           </button>
         )}
       </div>
-      <div className="absolute top-4 left-4 flex flex-col gap-1 bg-[#13151f]/90 border border-[#2a2d3a] rounded p-2">
-        <button
-          onClick={() => setTransform(prev => ({ ...prev, scale: Math.min(prev.scale * 1.2, 3) }))}
-          className="w-7 h-7 rounded text-slate-400 hover:text-white hover:bg-[#2a2d3a] transition-colors flex items-center justify-center text-lg font-medium"
-        >
-          +
-        </button>
-        <div className="text-[9px] text-slate-500 text-center py-0.5">
-          {Math.round(transform.scale * 100)}%
+      <div className="absolute top-4 left-4 flex flex-col gap-2">
+        <div className="flex flex-col gap-1 bg-[#13151f]/90 border border-[#2a2d3a] rounded p-2">
+          <button
+            onClick={() => setTransform(prev => ({ ...prev, scale: Math.min(prev.scale * 1.2, 3) }))}
+            className="w-7 h-7 rounded text-slate-400 hover:text-white hover:bg-[#2a2d3a] transition-colors flex items-center justify-center text-lg font-medium"
+          >
+            +
+          </button>
+          <div className="text-[9px] text-slate-500 text-center py-0.5">
+            {Math.round(transform.scale * 100)}%
+          </div>
+          <button
+            onClick={() => setTransform(prev => ({ ...prev, scale: Math.max(prev.scale * 0.8, 0.3) }))}
+            className="w-7 h-7 rounded text-slate-400 hover:text-white hover:bg-[#2a2d3a] transition-colors flex items-center justify-center text-lg font-medium"
+          >
+            -
+          </button>
         </div>
-        <button
-          onClick={() => setTransform(prev => ({ ...prev, scale: Math.max(prev.scale * 0.8, 0.3) }))}
-          className="w-7 h-7 rounded text-slate-400 hover:text-white hover:bg-[#2a2d3a] transition-colors flex items-center justify-center text-lg font-medium"
-        >
-          -
-        </button>
+        {autoRotate && (
+          <div className="bg-[#13151f]/90 border border-[#2a2d3a] rounded p-2 flex flex-col gap-1">
+            <div className="text-[9px] text-slate-500 text-center">Speed</div>
+            <input
+              type="range"
+              min="10"
+              max="100"
+              value={rotateSpeed}
+              onChange={(e) => setRotateSpeed(Number(e.target.value))}
+              className="w-16 h-1.5 accent-cyan-500 cursor-pointer"
+            />
+            <div className="text-[9px] text-slate-400 text-center">{rotateSpeed}%</div>
+          </div>
+        )}
       </div>
       <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#13151f]/90 border border-[#2a2d3a] rounded px-4 py-2 text-[11px] text-slate-400">
         Long COVID Research Network | {graphData.nodes.length} nodes | {graphData.edges.length} connections
