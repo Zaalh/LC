@@ -53,7 +53,22 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
   }
 
   useEffect(() => {
-    runDiscovery()
+    const initializeApp = async () => {
+      try {
+        const seedResponse = await fetch("/api/seed", { method: "POST" })
+        const seedResult = await seedResponse.json()
+
+        if (seedResult.success) {
+          console.log(`[Client] Database seeded with ${seedResult.nodes} nodes and ${seedResult.edges} edges`)
+        }
+      } catch (error) {
+        console.error("[Client] Seed check error:", error)
+      }
+
+      runDiscovery()
+    }
+
+    initializeApp()
 
     intervalRef.current = setInterval(() => {
       runDiscovery()
