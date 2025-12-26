@@ -65,6 +65,8 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
   }
 
   useEffect(() => {
+    runDiscovery()
+
     intervalRef.current = setInterval(() => {
       runDiscovery()
     }, 5 * 60 * 1000)
