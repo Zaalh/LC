@@ -43,8 +43,22 @@ export const dataSources: DataSource[] = [
     id: "ds_rivm_longcovid",
     label: "RIVM Long COVID Study / Nivel",
     type: "cohort-registry",
-    url: "https://www.rivm.nl",
+    url: "https://www.rivm.nl/long-covid",
     description: "Dutch cohort tracking Long COVID symptoms and impact over time",
+  },
+  {
+    id: "ds_rivm_surveillance",
+    label: "RIVM SARS-CoV-2 Surveillance (Weekly)",
+    type: "cohort-registry",
+    url: "https://www.rivm.nl/coronavirus-covid-19/actueel",
+    description: "Weekly SARS-CoV-2 surveillance data including incidence, hospitalizations, and variants in the Netherlands",
+  },
+  {
+    id: "ds_rivm_postcovid",
+    label: "RIVM Post-COVID Monitoring NL",
+    type: "clinical-review",
+    url: "https://www.rivm.nl/coronavirus-covid-19/long-covid",
+    description: "Dutch national monitoring of post-COVID conditions, symptoms, and healthcare utilization",
   },
   {
     id: "ds_n3c_ehr",

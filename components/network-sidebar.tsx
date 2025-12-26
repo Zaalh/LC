@@ -679,14 +679,25 @@ export function NetworkSidebar({
                 <span>WHO PCC Factsheet (~6% prevalence)</span>
               </div>
               <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
+                <span>RIVM Surveillance (NL)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
+                <span>RIVM Post-COVID Monitoring (NL)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>RIVM/Nivel Study (NL)</span>
+                <span>RIVM/Nivel Long COVID Study</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                 <span>NIH RECOVER Cohort</span>
               </div>
             </div>
+          </div>
+          <div className="text-[10px] text-slate-500 leading-relaxed mb-3">
+            National data sources include RIVM (Netherlands) SARS-CoV-2 surveillance.
           </div>
           <div className="mt-2 text-[10px] text-slate-500 flex items-center justify-between">
             <span>Archived:</span>

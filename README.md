@@ -49,6 +49,33 @@ Deze WHO-bronnen zijn gekoppeld aan:
 - Comorbidities (ME/CFS, POTS)
 - Andere nationale surveillance bronnen (CDC, RIVM)
 
+## RIVM Data Integration
+
+Het netwerk bevat Nederlandse RIVM-data over COVID-19 en post-COVID:
+
+### RIVM SARS-CoV-2 Surveillance (Weekly)
+- **URL**: https://www.rivm.nl/coronavirus-covid-19/actueel
+- **Type**: Cohort & Registry
+- **Beschrijving**: Wekelijkse surveillance data met incidentie, ziekenhuisopnames en varianten in Nederland
+
+### RIVM Post-COVID Monitoring NL
+- **URL**: https://www.rivm.nl/coronavirus-covid-19/long-covid
+- **Type**: Clinical Review
+- **Beschrijving**: Nederlandse nationale monitoring van post-COVID condities, symptomen en zorggebruik
+
+### RIVM/Nivel Long COVID Study
+- **URL**: https://www.rivm.nl/long-covid
+- **Type**: Cohort & Registry
+- **Beschrijving**: Nederlands cohortonderzoek dat Long COVID symptomen en impact over tijd volgt
+
+Deze RIVM-bronnen zijn gekoppeld aan:
+- Alle 4 symptom clusters (Fatigue/PEM, Neurocognitive, Autonomic, Respiratory)
+- Comorbidities (ME/CFS, POTS)
+- WHO Global Clinical Platform (contributes-data-to relatie)
+- WHO Post-COVID-19 Condition Definition (aligned-with relatie)
+- CDC Post-COVID datasets (related relatie)
+- Netherlands Population Context node
+
 ## Deployment
 
 ### Environment Variables
