@@ -3,14 +3,49 @@ import { initialGraphData } from "@/lib/initial-graph-data"
 import { discoverNewLongCovidData, mergeGraphData, generateCommitmentHash } from "@/lib/data-discovery"
 import { validateGraphData, deduplicateNodes, deduplicateEdges } from "@/lib/graph-validator"
 import type { DiscoveryMetadata } from "@/components/types"
+import { createClient } from "@supabase/supabase-js"
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
 export default async function Page() {
   let cdcMetadata = null
   let enrichedGraphData = initialGraphData
   let discoveryMetadata: DiscoveryMetadata | null = null
+  let liveFeedData: any[] = []
+
+  const supabase = createClient(supabaseUrl, supabaseKey)
+
+  try {
+    const { data: dbNodes } = await supabase.from("network_nodes").select("*")
+    const { data: dbEdges } = await supabase.from("network_edges").select("*")
+
+    if (dbNodes && dbNodes.length > 0) {
+      console.log(`[v0] 📥 Loading ${dbNodes.length} nodes from database...`)
+      enrichedGraphData = {
+        nodes: dbNodes.map((n: any) => ({
+          id: n.id,
+          label: n.label,
+          cluster: n.cluster,
+          layer: n.layer,
+          stance: n.stance,
+          emoji: n.emoji,
+        })),
+        edges:
+          dbEdges?.map((e: any) => ({
+            id: e.id,
+            source: e.source,
+            target: e.target,
+            relation: e.relation,
+          })) || [],
+      }
+    }
+  } catch (dbError) {
+    console.log("[v0] ⚠️ Database not available, using initial data")
+  }
 
   console.log("[v0] 🔍 Validating initial graph data...")
-  const validation = validateGraphData(initialGraphData.nodes, initialGraphData.edges)
+  const validation = validateGraphData(enrichedGraphData.nodes, enrichedGraphData.edges)
 
   if (!validation.isValid) {
     console.warn(`[v0] ⚠️ Found issues in initial graph data:`)
@@ -77,12 +112,31 @@ export default async function Page() {
       timestamp: discoveredData.timestamp,
     })
 
+    try {
+      const { data } = await supabase.from("live_feed").select("*").order("created_at", { ascending: false }).limit(50)
+      liveFeedData = data || []
+    } catch (err) {
+      console.log("[v0] ⚠️ Could not fetch live feed from database")
+    }
+
     discoveryMetadata = {
       newNodesCount: discoveredData.newNodes.length,
       newEdgesCount: discoveredData.newEdges.length,
       lastDiscovery: discoveredData.timestamp,
       sources: discoveredData.sources,
-      liveFeed: discoveredData.liveFeed,
+      liveFeed:
+        liveFeedData.length > 0
+          ? liveFeedData.map((item: any) => ({
+              id: item.id,
+              timestamp: item.timestamp,
+              source: item.source,
+              type: item.type,
+              title: item.title,
+              description: item.description,
+              relatedNodeIds: item.related_node_ids,
+              url: item.url,
+            }))
+          : discoveredData.liveFeed,
       commitmentHash,
     }
 
