@@ -25,6 +25,30 @@ Deze applicatie biedt een visuele weergave van het Long COVID onderzoeksnetwerk,
   - ORCID voor onderzoeker profielen
   - Europe PMC voor biomedische literatuur
 
+## WHO Data Integration
+
+Het netwerk bevat officieel WHO-materiaal over post-COVID-19 condition:
+
+### WHO Global Clinical Platform for COVID-19
+- **URL**: https://www.who.int/teams/health-care-readiness/post-covid-19-condition
+- **Type**: Cohort & Registry
+- **Beschrijving**: Internationaal klinisch dataplatform dat COVID-19 en post-COVID-19 conditions volgt in 40+ landen
+
+### WHO Post COVID-19 Condition Factsheet
+- **URL**: https://www.who.int/news-room/fact-sheets/detail/post-covid-19-condition-(long-covid)
+- **Type**: Clinical Review
+- **Beschrijving**: Officiële WHO klinische definitie, prevalentieschatting (~6% van geinfecteerden), en management richtlijnen
+
+### WHO Post-COVID-19 Condition Definition (2021)
+- **URL**: https://www.who.int/publications/i/item/WHO-2019-nCoV-Post_COVID-19_condition-Clinical_case_definition-2021.1
+- **Type**: Guideline
+- **Beschrijving**: Officiële clinical case definition voor post-COVID-19 condition
+
+Deze WHO-bronnen zijn gekoppeld aan:
+- Symptom clusters (Fatigue/PEM, Neurocognitive, Autonomic, Respiratory)
+- Comorbidities (ME/CFS, POTS)
+- Andere nationale surveillance bronnen (CDC, RIVM)
+
 ## Deployment
 
 ### Environment Variables

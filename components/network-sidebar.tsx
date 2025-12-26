@@ -657,10 +657,35 @@ export function NetworkSidebar({
           <div className="text-[11px] text-slate-400 leading-relaxed mb-3">
             Network data is cryptographically sealed (SHA-256). Tampering invalidates the hash.
           </div>
-          <div className="bg-[#1a1c28] border border-[#2a2d3a] rounded p-2.5">
+          <div className="bg-[#1a1c28] border border-[#2a2d3a] rounded p-2.5 mb-3">
             <div className="text-[9px] text-slate-500 uppercase tracking-wide mb-1">Commitment Hash</div>
             <div className="text-[9px] text-amber-400 font-mono break-all leading-relaxed">
               {discoveryMetadata.commitmentHash}
+            </div>
+          </div>
+          <div className="bg-[#1a1c28] border border-[#2a2d3a] rounded p-2.5 mb-3">
+            <div className="text-[9px] text-slate-500 uppercase tracking-wide mb-1.5">Verified Sources</div>
+            <div className="space-y-1 text-[10px] text-slate-400">
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                <span>CDC Post-COVID Dataset</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                <span>WHO Global Clinical Platform</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                <span>WHO PCC Factsheet (~6% prevalence)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>RIVM/Nivel Study (NL)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>NIH RECOVER Cohort</span>
+              </div>
             </div>
           </div>
           <div className="mt-2 text-[10px] text-slate-500 flex items-center justify-between">

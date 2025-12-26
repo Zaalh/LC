@@ -60,6 +60,13 @@ export const dataSources: DataSource[] = [
     url: "https://www.hopkinsmedicine.org/coronavirus/covid-long-study",
     description: "Johns Hopkins longitudinal study of Long COVID patients",
   },
+  {
+    id: "ds_who_gcp",
+    label: "WHO Global Clinical Platform for COVID-19",
+    type: "cohort-registry",
+    url: "https://www.who.int/teams/health-care-readiness/post-covid-19-condition",
+    description: "International clinical data platform tracking COVID-19 and post-COVID-19 conditions across 40+ countries",
+  },
 
   // Omics & Genetics
   {
@@ -87,10 +94,17 @@ export const dataSources: DataSource[] = [
   },
   {
     id: "ds_who_factsheet",
-    label: "WHO Long COVID Fact Sheet",
+    label: "WHO General COVID-19 Factsheet",
+    type: "clinical-review",
+    url: "https://www.who.int/news-room/fact-sheets/detail/coronavirus-disease-(covid-19)",
+    description: "WHO overview of COVID-19 disease characteristics and management",
+  },
+  {
+    id: "ds_who_pcc_factsheet",
+    label: "WHO Post COVID-19 Condition Factsheet",
     type: "clinical-review",
     url: "https://www.who.int/news-room/fact-sheets/detail/post-covid-19-condition-(long-covid)",
-    description: "WHO clinical definition and overview of post-COVID condition",
+    description: "WHO clinical definition, prevalence (~6%), and management of post-COVID-19 condition",
   },
   {
     id: "ds_cdc_clinical",
