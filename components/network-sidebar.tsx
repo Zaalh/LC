@@ -81,8 +81,10 @@ export function NetworkSidebar({
   )
 
   const [currentTime, setCurrentTime] = useState<string | null>(null)
+  const [hasMounted, setHasMounted] = useState(false)
 
   useEffect(() => {
+    setHasMounted(true)
     setCurrentTime(new Date().toLocaleTimeString("en-US", { hour12: true }))
     const interval = setInterval(() => {
       setCurrentTime(new Date().toLocaleTimeString("en-US", { hour12: true }))
@@ -368,7 +370,7 @@ export function NetworkSidebar({
           <div className="pt-2 border-t border-emerald-500/20 text-[10px] text-slate-500 flex items-center justify-between">
             <span>Last scan:</span>
             <span className="text-emerald-400 font-medium">
-              {new Date(discoveryMetadata.lastDiscovery).toLocaleTimeString("en-US", { hour12: true })}
+              {hasMounted ? new Date(discoveryMetadata.lastDiscovery).toLocaleTimeString("en-US", { hour12: true }) : "--:--:--"}
             </span>
           </div>
         </section>
