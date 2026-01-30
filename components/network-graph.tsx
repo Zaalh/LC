@@ -70,6 +70,7 @@ export function NetworkGraph({
   const [autoRotate, setAutoRotate] = useState(false)
   const [rotateSpeed, setRotateSpeed] = useState(50)
   const [isMouseOver, setIsMouseOver] = useState(false)
+  const [physicsEnabled, setPhysicsEnabled] = useState(false)
   const rotationAngleRef = useRef(0)
   const draggedNodeRef = useRef<string | null>(null)
   const lastPanPos = useRef<{ x: number; y: number } | null>(null)
@@ -90,10 +91,12 @@ export function NetworkGraph({
 
   const autoRotateRef = useRef(autoRotate)
   const rotateSpeedRef = useRef(rotateSpeed)
+  const physicsEnabledRef = useRef(physicsEnabled)
   useEffect(() => {
     autoRotateRef.current = autoRotate
     rotateSpeedRef.current = rotateSpeed
-  }, [autoRotate, rotateSpeed])
+    physicsEnabledRef.current = physicsEnabled
+  }, [autoRotate, rotateSpeed, physicsEnabled])
 
   const getNodesWithinHops = (nodeId: string, hops: number): Set<string> => {
     const visited = new Set<string>([nodeId])
@@ -216,7 +219,7 @@ export function NetworkGraph({
       const globalSpreadChanged = Math.abs(globalSpreadRef.current - targetGlobalSpreadRef.current) > 0.5
       const spreadChanged = globalSpreadChanged || clusterSpreadChanged
 
-      const shouldSimulate = (frame < 120 || spreadChanged) && !isDragging && !isMouseOver
+      const shouldSimulate = physicsEnabledRef.current && (frame < 120 || spreadChanged) && !isDragging && !isMouseOver
 
       if (shouldSimulate) {
         const getSpreadFactor = (cluster: string): number => {
@@ -779,6 +782,16 @@ export function NetworkGraph({
           }`}
         >
           {focusMode ? "Focus: ON" : "Focus: OFF"}
+        </button>
+        <button
+          onClick={() => setPhysicsEnabled(!physicsEnabled)}
+          className={`px-3 py-1.5 rounded text-[11px] font-medium transition-colors ${
+            physicsEnabled
+              ? "bg-purple-500 text-white"
+              : "bg-[#13151f]/90 text-slate-400 border border-[#2a2d3a] hover:text-white"
+          }`}
+        >
+          {physicsEnabled ? "Physics: ON" : "Physics: OFF"}
         </button>
         <button
           onClick={() => setAutoRotate(!autoRotate)}
