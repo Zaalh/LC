@@ -43,6 +43,13 @@ const secondaryClusters = [
   "Trial Registries",
 ]
 
+function toSuperscript(n: number): string {
+  const superscripts: Record<number, string> = {
+    0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹'
+  }
+  return superscripts[n] || String(n)
+}
+
 interface NetworkSidebarProps {
   fullGraphData: GraphData
   onFilteredDataChange: (data: GraphData) => void
@@ -311,6 +318,50 @@ export function NetworkSidebar({
                 </div>
               )}
             </div>
+
+            {selectedNode.ulf_category && (
+              <div className="bg-[#0d0e14]/60 border border-violet-500/20 rounded-md p-3">
+                <div className="text-[10px] text-violet-400 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                  <span>⊧</span> ULF Classification
+                </div>
+                <div className="space-y-1.5 text-[11px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Category:</span>
+                    <span className="text-violet-300 font-mono font-bold text-sm">{selectedNode.ulf_category}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Layer:</span>
+                    <span className="text-violet-300 font-mono">{selectedNode.ulf_layer}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">idx (mod 7):</span>
+                    <span className="text-cyan-300 font-mono">{selectedNode.idx}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Tensor:</span>
+                    <span className="text-amber-300 font-mono text-[10px]">
+                      |₀{toSuperscript(selectedNode.n1 || 0)}ι{toSuperscript(selectedNode.n2 || 0)}₀⟩
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Type:</span>
+                    <span className="text-emerald-300 text-[10px]">
+                      {selectedNode.is_phi ? 'Φ (state)' : 'Ψ (phase)'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Lock:</span>
+                    <span className={`text-[10px] ${selectedNode.lock_state === 'unlocked' ? 'text-green-400' : 'text-rose-400'}`}>
+                      {selectedNode.lock_state === 'unlocked' ? '∇Φ ≠ 0' : '∇Ψ = 0'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Depth:</span>
+                    <span className="text-blue-300 font-mono">{selectedNode.depth}</span>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {selectedNodeConnections.length > 0 && (
               <div className="bg-[#0d0e14]/60 border border-cyan-500/20 rounded-md p-3">

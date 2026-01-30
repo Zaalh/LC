@@ -46,6 +46,16 @@ const clusterSizes: Record<string, number> = {
   "Trial Registries": 9,
 }
 
+const ulfColors: Record<number, string> = {
+  0: "#eab308",  // 𝕆 (origin) - yellow
+  1: "#06b6d4",  // 𝕂 (kern) - cyan
+  2: "#a855f7",  // ℙ (potency) - purple
+  3: "#14b8a6",  // 𝔹 (balance) - teal
+  4: "#3b82f6",  // 𝕀 (interaction) - blue
+  5: "#f59e0b",  // 𝕄 (manifestation) - amber
+  6: "#ec4899",  // 𝕋 (transition) - pink
+}
+
 interface NetworkGraphProps {
   graphData: GraphData
   onNodeSelect?: (nodeId: string | null) => void
@@ -71,6 +81,7 @@ export function NetworkGraph({
   const [rotateSpeed, setRotateSpeed] = useState(50)
   const [isMouseOver, setIsMouseOver] = useState(false)
   const [physicsEnabled, setPhysicsEnabled] = useState(false)
+  const [useULFColors, setUseULFColors] = useState(false)
   const rotationAngleRef = useRef(0)
   const draggedNodeRef = useRef<string | null>(null)
   const lastPanPos = useRef<{ x: number; y: number } | null>(null)
@@ -406,7 +417,9 @@ export function NetworkGraph({
               )
             : false
 
-        const color = clusterColors[node.cluster] || "#64748b"
+        const color = useULFColors && node.idx !== undefined
+          ? ulfColors[node.idx] || "#64748b"
+          : clusterColors[node.cluster] || "#64748b"
         let size = clusterSizes[node.cluster] || 10
 
         if (isSelected && focusMode) size += 6
@@ -539,7 +552,15 @@ export function NetworkGraph({
       const legendY = baseHeight - 220
       const legendWidth = 200
       const legendItemHeight = 18
-      const legendItems = [
+      const legendItems = useULFColors ? [
+        { label: "𝕆 Origin", color: ulfColors[0] },
+        { label: "𝕂 Kern", color: ulfColors[1] },
+        { label: "ℙ Potency", color: ulfColors[2] },
+        { label: "𝔹 Balance", color: ulfColors[3] },
+        { label: "𝕀 Interaction", color: ulfColors[4] },
+        { label: "𝕄 Manifestation", color: ulfColors[5] },
+        { label: "𝕋 Transition", color: ulfColors[6] },
+      ] : [
         { label: "Symptoms", color: clusterColors["Symptoms"] },
         { label: "Mechanisms", color: clusterColors["Biomedical Mechanisms"] },
         { label: "Research", color: clusterColors["Research Areas"] },
@@ -565,7 +586,7 @@ export function NetworkGraph({
       ctx.fillStyle = "#ffffff"
       ctx.textAlign = "left"
       ctx.textBaseline = "middle"
-      ctx.fillText("CLUSTER TYPES", legendX, legendY + 4)
+      ctx.fillText(useULFColors ? "ULF CATEGORIES" : "CLUSTER TYPES", legendX, legendY + 4)
 
       ctx.font = "10px 'Segoe UI', -apple-system, sans-serif"
 
@@ -594,7 +615,7 @@ export function NetworkGraph({
         cancelAnimationFrame(animationId)
       }
     }
-  }, [graphData, hoveredNode, selectedNode, isDragging, isPanning, focusMode, visibleNodesInFocus, isMouseOver])
+  }, [graphData, hoveredNode, selectedNode, isDragging, isPanning, focusMode, visibleNodesInFocus, isMouseOver, useULFColors])
 
   const screenToWorld = useCallback((screenX: number, screenY: number, canvasWidth: number, canvasHeight: number) => {
     const t = transform
@@ -802,6 +823,17 @@ export function NetworkGraph({
           }`}
         >
           {autoRotate ? "Rotate: ON" : "Rotate: OFF"}
+        </button>
+        <button
+          onClick={() => setUseULFColors(!useULFColors)}
+          className={`px-3 py-1.5 rounded text-[11px] font-medium transition-colors ${
+            useULFColors
+              ? "bg-violet-500 text-white"
+              : "bg-[#13151f]/90 text-slate-400 border border-[#2a2d3a] hover:text-white"
+          }`}
+          title="Toggle ULF color mode (idx-based)"
+        >
+          {useULFColors ? "ULF: ON" : "ULF: OFF"}
         </button>
         {selectedNode && (
           <button

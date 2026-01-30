@@ -46,6 +46,20 @@ export interface Node {
   organizationName?: string
   year?: number
   guidelineUrl?: string
+
+  // ULF Metadata
+  idx?: number                   // idx: Ob(𝓒) ↔ ℤ₇ ∈ {0,1,2,3,4,5,6}
+  ulf_category?: string          // {𝕆,𝕂,ℙ,𝔹,𝕀,𝕄,𝕋}
+  ulf_layer?: string             // {𝒮,𝒞,𝒱,𝒯,ℒ,𝒢,𝒜}
+  n1?: number                    // Tensor coordinate
+  n2?: number
+  n3?: number
+  n4?: number
+  is_phi?: boolean               // Φ (state) vs Ψ (phase)
+  lock_state?: string            // phi_lock | psi_lock | unlocked
+  depth?: number                 // depth(n) = 4 - n
+  nesting?: number               // {ⁿ|Φ⟩} level
+
   x?: number
   y?: number
   vx?: number
@@ -93,6 +107,13 @@ export interface Edge {
     | "evaluated-in" // Added for intervention → trial edges
   evidenceLevel?: EvidenceLevel
   weight?: number
+
+  // ULF Metadata
+  phi_berry?: number             // φ_Berry(Ψ,Φ) Berry phase
+  hom_strength?: number          // ||Hom(Ψ,Φ)||²
+  idx_distance?: number          // |idx(Ψ)-idx(Φ)|
+  tensor_notation?: string       // |Φⁱ⟩⟨Ψʲ|
+  operator?: string              // {ι,⟠,φ,lock,ℱ}
 }
 
 export interface GraphData {
