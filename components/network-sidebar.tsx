@@ -391,9 +391,12 @@ export function NetworkSidebar({
 
           <div className="space-y-2 max-h-[480px] overflow-y-auto">
             {liveFeed.slice(0, 10).map((item) => (
-              <div
+              <a
                 key={item.id}
-                className="bg-[#0d0e14]/60 border border-[#2a2d3a] rounded p-2.5 hover:border-[#38bdf8]/30 transition-colors cursor-pointer"
+                href={item.url || "#"}
+                target={item.url ? "_blank" : undefined}
+                rel={item.url ? "noopener noreferrer" : undefined}
+                className="block bg-[#0d0e14]/60 border border-[#2a2d3a] rounded p-2.5 hover:border-[#38bdf8]/30 transition-colors cursor-pointer"
               >
                 <div className="flex items-start gap-2">
                   <span className="text-sm mt-0.5 flex-shrink-0">
@@ -413,10 +416,15 @@ export function NetworkSidebar({
                       <span className="text-[9px] text-slate-500" suppressHydrationWarning>
                         {new Date(item.timestamp).toLocaleDateString()}
                       </span>
+                      {item.url && (
+                        <span className="text-[9px] text-emerald-400 ml-auto">
+                          Open
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
 
