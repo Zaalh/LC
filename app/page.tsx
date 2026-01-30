@@ -1,5 +1,5 @@
 import { NetworkClient } from "@/components/network-client"
-import { ulfGraphData } from "@/lib/ulf-graph-data"
+import { initialGraphData } from "@/lib/initial-graph-data"
 import { discoverNewLongCovidData, mergeGraphData, generateCommitmentHash } from "@/lib/data-discovery"
 import { validateGraphData, deduplicateNodes, deduplicateEdges } from "@/lib/graph-validator"
 import type { DiscoveryMetadata } from "@/components/types"
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic"
 
 export default async function Page() {
   let cdcMetadata = null
-  let enrichedGraphData = ulfGraphData
+  let enrichedGraphData = initialGraphData
   let discoveryMetadata: DiscoveryMetadata | null = null
   let liveFeedData: any[] = []
 
@@ -17,15 +17,15 @@ export default async function Page() {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ2ZW5vaG1lbXZvemJsY2p3Y3ljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY2OTM1NzIsImV4cCI6MjA4MjI2OTU3Mn0.jQmid_HagXaOHnGbXrKv917ZLIKSFI8INmLjrO9K6OI"
 
   if (!supabaseUrl || !supabaseKey) {
-    console.log("[v0] Supabase not configured, using ULF graph data")
+    console.log("[v0] Supabase not configured, using initial graph data")
     const fallbackHash = await generateCommitmentHash({
-      nodes: ulfGraphData.nodes,
-      edges: ulfGraphData.edges,
+      nodes: initialGraphData.nodes,
+      edges: initialGraphData.edges,
       timestamp: new Date().toISOString(),
     })
     return (
       <NetworkClient
-        initialGraphData={ulfGraphData}
+        initialGraphData={initialGraphData}
         cdcMetadata={null}
         discoveryMetadata={{
           newNodesCount: 0,
@@ -54,14 +54,14 @@ export default async function Page() {
       } else {
         const serviceSupabase = createClient(supabaseUrl, serviceRoleKey)
 
-        const nodesToInsert = ulfGraphData.nodes.map((node) => ({
+        const nodesToInsert = initialGraphData.nodes.map((node) => ({
           id: node.id,
           label: node.label,
           cluster: node.cluster,
-          layer: null,
-          stance: null,
-          emoji: null,
-          source: "ulf",
+          layer: node.layer,
+          stance: node.stance,
+          emoji: node.emoji,
+          source: "initial",
         }))
 
         const batchSize = 50
@@ -69,8 +69,8 @@ export default async function Page() {
           await serviceSupabase.from("network_nodes").insert(nodesToInsert.slice(i, i + batchSize))
         }
 
-        const edgesToInsert = ulfGraphData.edges.map((edge, idx) => ({
-          id: `ulf-edge-${idx}`,
+        const edgesToInsert = initialGraphData.edges.map((edge) => ({
+          id: edge.id,
           source: edge.source,
           target: edge.target,
           relation: edge.relation,
@@ -139,12 +139,70 @@ export default async function Page() {
   }
 
   try {
-    console.log("[v0] 🔷 Using Universal Logic Framework (ULF) graph data...")
+    const cdcResponse = await fetch("https://data.cdc.gov/api/views/gsea-w83j/rows.json?accessType=DOWNLOAD", {
+      next: { revalidate: 3600 },
+    })
+
+    if (cdcResponse.ok) {
+      const rawData = await cdcResponse.json()
+
+      if (rawData.data && Array.isArray(rawData.data)) {
+        const indicators = new Set<string>()
+        const states = new Set<string>()
+        const groups = new Set<string>()
+        let latestPeriod = ""
+
+        rawData.data.forEach((row: any[]) => {
+          if (row[8]) indicators.add(row[8])
+          if (row[10]) states.add(row[10])
+          if (row[9]) groups.add(row[9])
+          if (row[13] && row[13] > latestPeriod) latestPeriod = row[13]
+        })
+
+        cdcMetadata = {
+          totalRecords: rawData.data.length,
+          indicators: indicators.size,
+          states: states.size,
+          groups: groups.size,
+          latestPeriod: latestPeriod || "N/A",
+          lastUpdated: new Date().toISOString(),
+        }
+      }
+    }
+
+    console.log("[v0] 🔍 Autonomous discovery: Searching for new Long COVID research...")
+    const discoveredData = await discoverNewLongCovidData()
+    const mergedData = mergeGraphData(enrichedGraphData, discoveredData)
+    enrichedGraphData = mergedData as any
+
+    // Save discovered data to database
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (serviceRoleKey && discoveredData.liveFeed.length > 0) {
+      try {
+        const serviceSupabase = createClient(supabaseUrl, serviceRoleKey)
+
+        // Save new feed items
+        for (const item of discoveredData.liveFeed) {
+          await serviceSupabase.from("live_feed").insert({
+            source: item.source,
+            type: item.type,
+            title: item.title,
+            description: item.description,
+            related_node_ids: item.relatedNodeIds,
+            url: item.url,
+          })
+        }
+
+        console.log(`[v0] ✅ Saved ${discoveredData.liveFeed.length} feed items to database`)
+      } catch (saveError) {
+        console.log("[v0] ⚠️ Could not save feed items:", saveError)
+      }
+    }
 
     const commitmentHash = await generateCommitmentHash({
       nodes: enrichedGraphData.nodes,
       edges: enrichedGraphData.edges,
-      timestamp: new Date().toISOString(),
+      timestamp: discoveredData.timestamp,
     })
 
     try {
@@ -155,10 +213,10 @@ export default async function Page() {
     }
 
     discoveryMetadata = {
-      newNodesCount: 0,
-      newEdgesCount: 0,
-      lastDiscovery: new Date().toISOString(),
-      sources: ["Universal Logic Framework"],
+      newNodesCount: discoveredData.newNodes.length,
+      newEdgesCount: discoveredData.newEdges.length,
+      lastDiscovery: discoveredData.timestamp,
+      sources: discoveredData.sources,
       liveFeed:
         liveFeedData.length > 0
           ? liveFeedData.map((item: any) => ({
@@ -170,16 +228,17 @@ export default async function Page() {
               relatedNodeIds: item.related_node_ids,
               url: item.url,
             }))
-          : [],
+          : discoveredData.liveFeed,
       commitmentHash,
     }
 
+    console.log(`[v0] ✅ Discovery complete: Added ${mergedData.newCount} items to network`)
     console.log(`[v0] 🔒 Commitment hash: ${commitmentHash.substring(0, 16)}...`)
     console.log(
-      `[v0] 📊 ULF network: ${enrichedGraphData.nodes.length} nodes, ${enrichedGraphData.edges.length} edges`,
+      `[v0] 📊 Final network: ${enrichedGraphData.nodes.length} nodes, ${enrichedGraphData.edges.length} edges`,
     )
   } catch (error) {
-    console.error("[v0] ❌ Error loading ULF data:", error)
+    console.error("[v0] ❌ Discovery failed:", error)
 
     const fallbackHash = await generateCommitmentHash({
       nodes: enrichedGraphData.nodes,
@@ -191,7 +250,7 @@ export default async function Page() {
       newNodesCount: 0,
       newEdgesCount: 0,
       lastDiscovery: new Date().toISOString(),
-      sources: ["Universal Logic Framework"],
+      sources: [],
       liveFeed: [],
       commitmentHash: fallbackHash,
     }

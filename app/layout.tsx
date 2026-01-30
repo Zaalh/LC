@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Universal Logic Framework',
-  description: 'Interactive visualization of the Universal Logic Framework - mathematical structures, operators, and relationships',
+  title: 'Long COVID Research Network',
+  description: 'Interactive visualization of Long COVID symptoms, mechanisms, treatments, and research',
   icons: {
     icon: [
       {
