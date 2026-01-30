@@ -140,7 +140,7 @@ export default async function Page() {
 
   try {
     const cdcResponse = await fetch("https://data.cdc.gov/api/views/gsea-w83j/rows.json?accessType=DOWNLOAD", {
-      next: { revalidate: 3600 },
+      cache: "no-store",
     })
 
     if (cdcResponse.ok) {
