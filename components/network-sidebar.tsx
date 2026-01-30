@@ -407,9 +407,6 @@ export function NetworkSidebar({
                       <span className="text-[9px] text-[#38bdf8] bg-[#38bdf8]/10 px-1.5 py-0.5 rounded">
                         {item.source}
                       </span>
-                      <span className="text-[9px] text-slate-500">
-                        {new Date(item.timestamp).toLocaleDateString()}
-                      </span>
                       {item.url && (
                         <svg
                           className="w-3 h-3 text-gray-400 group-hover:text-blue-300 transition-colors ml-auto"
