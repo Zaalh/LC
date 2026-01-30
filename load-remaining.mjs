@@ -15,7 +15,7 @@ if (!supabaseUrl || !supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey)
 
 async function load() {
-  const edgesText = readFileSync('/tmp/edges.sql', 'utf-8').trim()
+  const edgesText = readFileSync('/tmp/all-edges.sql', 'utf-8').trim()
   const edges = []
 
   const regex = /INSERT INTO network_edges \(id, source, target, relation\) VALUES \('([^']+)', '([^']+)', '([^']+)', '([^']+)'\);/g
@@ -30,20 +30,39 @@ async function load() {
     })
   }
 
-  console.log(`Found ${edges.length} edges to load...`)
+  console.log(`Found ${edges.length} edges in file`)
 
-  for (let i = 0; i < edges.length; i += 50) {
-    const batch = edges.slice(i, Math.min(i + 50, edges.length))
+  // Get existing edges
+  const { data: existing } = await supabase
+    .from('network_edges')
+    .select('id')
+
+  const existingIds = new Set(existing?.map(e => e.id) || [])
+  console.log(`Already loaded: ${existingIds.size}`)
+
+  const toLoad = edges.filter(e => !existingIds.has(e.id))
+  console.log(`To load: ${toLoad.length}`)
+
+  if (toLoad.length === 0) {
+    console.log('All edges already loaded!')
+    const { count } = await supabase.from('network_edges').select('*', { count: 'exact', head: true })
+    console.log(`Total edges: ${count}`)
+    return
+  }
+
+  for (let i = 0; i < toLoad.length; i += 50) {
+    const batch = toLoad.slice(i, Math.min(i + 50, toLoad.length))
 
     const { error } = await supabase
       .from('network_edges')
       .insert(batch)
-      .select()
 
-    if (error && !error.message?.includes('duplicate') && !error.code === '23505') {
-      console.error(`Batch ${Math.floor(i/50) + 1} error:`, error)
-    } else if (i % 100 === 0 || i + 50 >= edges.length) {
-      console.log(`  ${Math.min(i + 50, edges.length)}/${edges.length}`)
+    if (error && error.code !== '23505') {
+      console.error(`Batch ${Math.floor(i/50) + 1} error:`, error.message)
+    }
+
+    if (i % 100 === 0 || i + 50 >= toLoad.length) {
+      console.log(`  ${Math.min(i + 50, toLoad.length)}/${toLoad.length}`)
     }
   }
 
