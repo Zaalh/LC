@@ -367,7 +367,7 @@ export function NetworkSidebar({
           )}
           <div className="pt-2 border-t border-emerald-500/20 text-[10px] text-slate-500 flex items-center justify-between">
             <span>Last scan:</span>
-            <span className="text-emerald-400 font-medium">
+            <span className="text-emerald-400 font-medium" suppressHydrationWarning>
               {new Date(discoveryMetadata.lastDiscovery).toLocaleTimeString()}
             </span>
           </div>
