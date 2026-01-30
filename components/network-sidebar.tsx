@@ -389,7 +389,7 @@ export function NetworkSidebar({
             </span>
           </div>
 
-          <div className="space-y-2 max-h-[280px] overflow-y-auto">
+          <div className="space-y-2 max-h-[450px] overflow-y-auto">
             {liveFeed.slice(0, 15).map((item) => {
               const content = (
                 <div className="flex items-start gap-2">
