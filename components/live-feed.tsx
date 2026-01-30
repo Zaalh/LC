@@ -5,7 +5,6 @@ import { ScrollArea } from "@radix-ui/react-scroll-area"
 
 interface LiveFeedItem {
   id: string
-  timestamp: string
   source: string
   type: string
   title: string
@@ -56,20 +55,6 @@ export function LiveFeed() {
     return colors[type] || "bg-gray-500/20 text-gray-300"
   }
 
-  const formatTime = (timestamp: string) => {
-    const date = new Date(timestamp)
-    const now = new Date()
-    const diffMs = now.getTime() - date.getTime()
-    const diffMins = Math.floor(diffMs / 60000)
-
-    if (diffMins < 1) return "zojuist"
-    if (diffMins < 60) return `${diffMins}m geleden`
-    const diffHours = Math.floor(diffMins / 60)
-    if (diffHours < 24) return `${diffHours}u geleden`
-    const diffDays = Math.floor(diffHours / 24)
-    return `${diffDays}d geleden`
-  }
-
   if (isLoading) {
     return (
       <div className="p-4 text-center text-gray-400">
@@ -93,9 +78,8 @@ export function LiveFeed() {
           {feedItems.map((item) => {
             const content = (
               <>
-                <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="mb-2">
                   <span className={`text-xs px-2 py-1 rounded font-medium ${getTypeColor(item.type)}`}>{item.type}</span>
-                  <span className="text-xs text-gray-400">{formatTime(item.timestamp)}</span>
                 </div>
                 <h4 className="text-sm font-medium text-white mb-1 group-hover:text-blue-300 transition-colors">
                   {item.title}

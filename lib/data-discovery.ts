@@ -8,7 +8,6 @@ export interface DiscoveredData {
 
 export interface LiveFeedItem {
   id: string
-  timestamp: string
   source: string
   type: "treatment" | "symptom" | "research" | "biomarker" | "advocacy"
   title: string
@@ -33,15 +32,6 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
   const liveFeed: LiveFeedItem[] = []
 
   try {
-    // Helper function to generate varied timestamps (last 24 hours)
-    const generateRecentTimestamp = (hoursAgo: number) => {
-      const date = new Date()
-      date.setHours(date.getHours() - hoursAgo)
-      return date.toISOString()
-    }
-
-    let timestampOffset = 0.5 // Start with 30 minutes ago
-
     // 1. Search for new Long COVID treatments and clinical trials
     const treatmentResponse = await fetch(
       "https://clinicaltrials.gov/api/v2/studies?query.cond=Long%20COVID&pageSize=10&sort=LastUpdatePostDate:desc",
@@ -67,15 +57,10 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
         const briefSummary = description?.briefSummary || "New clinical trial investigating Long COVID treatments"
         const nctId = identification.nctId
         const studyStatus = status?.overallStatus || "Unknown"
-        const lastUpdate = status?.lastUpdatePostDateStruct?.date
-
-        // Use the real last update date from ClinicalTrials.gov
-        const realTimestamp = lastUpdate ? new Date(lastUpdate).toISOString() : new Date().toISOString()
 
         // Add to live feed with rich information
         liveFeed.push({
           id: `feed_trial_${nctId}`,
-          timestamp: realTimestamp,
           source: "ClinicalTrials.gov",
           type: "treatment",
           title: title.length > 100 ? title.substring(0, 97) + "..." : title,
@@ -83,7 +68,6 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
           relatedNodeIds: [],
           url: `https://clinicaltrials.gov/study/${nctId}`,
         })
-        timestampOffset += 0.5 // Increment by 30 minutes
 
         // Extract unique interventions from this trial
         interventions.slice(0, 3).forEach((intervention: any) => {
@@ -183,26 +167,8 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
           const demographics = data.demographics.slice(0, 3).join(", ")
           const prevalenceInfo = data.percentage ? ` (${data.percentage}% prevalence)` : ""
 
-          // Parse time period to get a real timestamp (e.g., "Jan 14 - Jan 20, 2025")
-          let cdcTimestamp = new Date().toISOString()
-          if (data.timeperiod) {
-            const periodMatch = data.timeperiod.match(/(\w{3})\s+(\d{1,2})\s*-\s*(\w{3})\s+(\d{1,2}),\s*(\d{4})/)
-            if (periodMatch) {
-              const [, , , endMonth, endDay, year] = periodMatch
-              const monthMap: { [key: string]: number } = {
-                Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
-                Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11
-              }
-              const monthNum = monthMap[endMonth]
-              if (monthNum !== undefined) {
-                cdcTimestamp = new Date(parseInt(year), monthNum, parseInt(endDay)).toISOString()
-              }
-            }
-          }
-
           liveFeed.push({
             id: `feed_cdc_${id}_${Date.now()}`,
-            timestamp: cdcTimestamp,
             source: "CDC",
             type: "symptom",
             title: `CDC Reports: ${symptom}`,
@@ -210,7 +176,6 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
             relatedNodeIds: [id],
             url: "https://data.cdc.gov/dataset/Post-COVID-Conditions/gsea-w83j",
           })
-          timestampOffset += 0.7 // Increment by ~42 minutes
         }
       })
     }
@@ -457,12 +422,8 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
               const journal = paper.source || "Research Journal"
               const pubdate = paper.pubdate || new Date().toISOString().split("T")[0]
 
-              // Convert publication date to ISO timestamp
-              const pubTimestamp = new Date(pubdate).toISOString()
-
               liveFeed.push({
                 id: `feed_pubmed_${pmid}`,
-                timestamp: pubTimestamp,
                 source: "PubMed",
                 type: "research",
                 title: title.length > 100 ? title.substring(0, 97) + "..." : title,
@@ -470,7 +431,6 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
                 relatedNodeIds: [],
                 url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
               })
-              timestampOffset += 0.8 // Increment by ~48 minutes
             })
           }
         }

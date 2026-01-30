@@ -184,7 +184,6 @@ export default async function Page() {
         // Save new feed items
         for (const item of discoveredData.liveFeed) {
           await serviceSupabase.from("live_feed").insert({
-            timestamp: item.timestamp,
             source: item.source,
             type: item.type,
             title: item.title,
@@ -207,7 +206,7 @@ export default async function Page() {
     })
 
     try {
-      const { data } = await supabase.from("live_feed").select("*").order("timestamp", { ascending: false }).limit(50)
+      const { data } = await supabase.from("live_feed").select("*").order("created_at", { ascending: false }).limit(50)
       liveFeedData = data || []
     } catch (err) {
       console.log("[v0] ⚠️ Could not fetch live feed from database")
@@ -222,7 +221,6 @@ export default async function Page() {
         liveFeedData.length > 0
           ? liveFeedData.map((item: any) => ({
               id: item.id,
-              timestamp: item.timestamp,
               source: item.source,
               type: item.type,
               title: item.title,

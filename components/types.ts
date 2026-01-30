@@ -158,7 +158,6 @@ export interface DiscoveryMetadata {
 
 export interface LiveFeedItem {
   id: string
-  timestamp: string
   source: string
   type: "treatment" | "symptom" | "research" | "biomarker" | "advocacy"
   title: string

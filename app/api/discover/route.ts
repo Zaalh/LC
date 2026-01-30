@@ -65,7 +65,6 @@ export async function POST() {
 
     for (const item of discoveredData.liveFeed) {
       await supabase.from("live_feed").insert({
-        timestamp: new Date().toISOString(),
         source: item.source,
         type: item.type,
         title: item.title,
@@ -128,7 +127,7 @@ export async function GET() {
     const [nodesResult, edgesResult, feedResult, logsResult] = await Promise.all([
       supabase.from("network_nodes").select("*"),
       supabase.from("network_edges").select("*"),
-      supabase.from("live_feed").select("*").order("timestamp", { ascending: false }).limit(20),
+      supabase.from("live_feed").select("*").order("created_at", { ascending: false }).limit(20),
       supabase.from("discovery_logs").select("*").order("timestamp", { ascending: false }).limit(10),
     ])
 
