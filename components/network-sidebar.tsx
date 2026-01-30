@@ -410,7 +410,7 @@ export function NetworkSidebar({
                       <span className="text-[9px] text-[#38bdf8] bg-[#38bdf8]/10 px-1.5 py-0.5 rounded">
                         {item.source}
                       </span>
-                      <span className="text-[9px] text-slate-500">
+                      <span className="text-[9px] text-slate-500" suppressHydrationWarning>
                         {new Date(item.timestamp).toLocaleDateString()}
                       </span>
                     </div>
@@ -657,7 +657,7 @@ export function NetworkSidebar({
               </div>
             )}
             {covidStats.lastUpdatedDate && (
-              <div className="pt-2 border-t border-[#2a2d3a] text-[10px] text-slate-500 text-center">
+              <div className="pt-2 border-t border-[#2a2d3a] text-[10px] text-slate-500 text-center" suppressHydrationWarning>
                 Last updated: {new Date(covidStats.lastUpdatedDate).toLocaleDateString()}
               </div>
             )}
