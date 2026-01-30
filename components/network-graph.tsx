@@ -69,6 +69,7 @@ export function NetworkGraph({
   const [transform, setTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 })
   const [autoRotate, setAutoRotate] = useState(false)
   const [rotateSpeed, setRotateSpeed] = useState(50)
+  const [isMouseOver, setIsMouseOver] = useState(false)
   const rotationAngleRef = useRef(0)
   const draggedNodeRef = useRef<string | null>(null)
   const lastPanPos = useRef<{ x: number; y: number } | null>(null)
@@ -215,7 +216,7 @@ export function NetworkGraph({
       const globalSpreadChanged = Math.abs(globalSpreadRef.current - targetGlobalSpreadRef.current) > 0.5
       const spreadChanged = globalSpreadChanged || clusterSpreadChanged
 
-      const shouldSimulate = (frame < 120 || spreadChanged) && !isDragging
+      const shouldSimulate = (frame < 120 || spreadChanged) && !isDragging && !isMouseOver
 
       if (shouldSimulate) {
         const getSpreadFactor = (cluster: string): number => {
@@ -303,7 +304,7 @@ export function NetworkGraph({
         })
       }
 
-      if (autoRotateRef.current && !isDragging && !isPanning) {
+      if (autoRotateRef.current && !isDragging && !isPanning && !isMouseOver) {
         const speed = (rotateSpeedRef.current / 50) * 0.002
         rotationAngleRef.current += speed
 
@@ -590,7 +591,7 @@ export function NetworkGraph({
         cancelAnimationFrame(animationId)
       }
     }
-  }, [graphData, hoveredNode, selectedNode, isDragging, isPanning, focusMode, visibleNodesInFocus])
+  }, [graphData, hoveredNode, selectedNode, isDragging, isPanning, focusMode, visibleNodesInFocus, isMouseOver])
 
   const screenToWorld = useCallback((screenX: number, screenY: number, canvasWidth: number, canvasHeight: number) => {
     const t = transform
@@ -747,7 +748,11 @@ export function NetworkGraph({
         onMouseMove={handleMouseMove}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
+        onMouseEnter={() => setIsMouseOver(true)}
+        onMouseLeave={() => {
+          setIsMouseOver(false)
+          handleMouseUp()
+        }}
         onWheel={handleWheel}
       />
       <div className="absolute top-4 right-4 flex gap-2">
