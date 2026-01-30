@@ -627,7 +627,7 @@ export function NetworkSidebar({
 
           <div className="grid grid-cols-2 gap-2 mb-3">
             <div className="bg-[#1a1d28]/50 rounded p-2.5 border border-[#2a2d3a] text-center">
-              <div className="text-lg font-bold text-blue-400">{cdcMetadata.totalRecords.toLocaleString()}</div>
+              <div className="text-lg font-bold text-blue-400">{cdcMetadata.totalRecords.toLocaleString("en-US")}</div>
               <div className="text-[9px] text-slate-500 uppercase">Records</div>
             </div>
             <div className="bg-[#1a1d28]/50 rounded p-2.5 border border-[#2a2d3a] text-center">
@@ -664,7 +664,7 @@ export function NetworkSidebar({
               <div className="flex justify-between items-center p-2 bg-[#1a1d29]/50 rounded">
                 <span className="text-slate-400">Hospital beds (COVID):</span>
                 <span className="text-orange-400 font-bold">
-                  {covidStats.actuals.hospitalBeds.currentUsageCovid.toLocaleString()}
+                  {covidStats.actuals.hospitalBeds.currentUsageCovid.toLocaleString("en-US")}
                 </span>
               </div>
             )}
@@ -672,7 +672,7 @@ export function NetworkSidebar({
               <div className="flex justify-between items-center p-2 bg-[#1a1d29]/50 rounded">
                 <span className="text-slate-400">ICU beds (COVID):</span>
                 <span className="text-red-400 font-bold">
-                  {covidStats.actuals.icuBeds.currentUsageCovid.toLocaleString()}
+                  {covidStats.actuals.icuBeds.currentUsageCovid.toLocaleString("en-US")}
                 </span>
               </div>
             )}
