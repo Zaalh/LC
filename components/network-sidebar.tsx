@@ -385,16 +385,13 @@ export function NetworkSidebar({
               Live Feed
             </h3>
             <span className="text-[9px] text-green-400 font-medium px-2 py-0.5 bg-green-400/10 rounded-full uppercase tracking-wide">
-              {liveFeed.length} items
+              {Math.min(15, liveFeed.length)} items
             </span>
           </div>
 
           <div className="space-y-2 max-h-[280px] overflow-y-auto">
-            {liveFeed.slice(0, 10).map((item) => (
-              <div
-                key={item.id}
-                className="bg-[#0d0e14]/60 border border-[#2a2d3a] rounded p-2.5 hover:border-[#38bdf8]/30 transition-colors cursor-pointer"
-              >
+            {liveFeed.slice(0, 15).map((item) => {
+              const content = (
                 <div className="flex items-start gap-2">
                   <span className="text-sm mt-0.5 flex-shrink-0">
                     {item.type === "treatment" && "Tx"}
@@ -404,7 +401,7 @@ export function NetworkSidebar({
                     {item.type === "advocacy" && "Ad"}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[11px] text-white font-medium leading-tight">{item.title}</div>
+                    <div className="text-[11px] text-white font-medium leading-tight group-hover:text-blue-300 transition-colors">{item.title}</div>
                     <div className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">{item.description}</div>
                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                       <span className="text-[9px] text-[#38bdf8] bg-[#38bdf8]/10 px-1.5 py-0.5 rounded">
@@ -413,11 +410,49 @@ export function NetworkSidebar({
                       <span className="text-[9px] text-slate-500">
                         {new Date(item.timestamp).toLocaleDateString()}
                       </span>
+                      {item.url && (
+                        <svg
+                          className="w-3 h-3 text-gray-400 group-hover:text-blue-300 transition-colors ml-auto"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                          />
+                        </svg>
+                      )}
                     </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+
+              if (item.url) {
+                return (
+                  <a
+                    key={item.id}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block bg-[#0d0e14]/60 border border-[#2a2d3a] rounded p-2.5 hover:border-[#38bdf8]/50 transition-all cursor-pointer"
+                  >
+                    {content}
+                  </a>
+                )
+              }
+
+              return (
+                <div
+                  key={item.id}
+                  className="bg-[#0d0e14]/60 border border-[#2a2d3a] rounded p-2.5 transition-colors"
+                >
+                  {content}
+                </div>
+              )
+            })}
           </div>
 
           <div className="mt-3 pt-3 border-t border-[#2a2d3a] flex items-center justify-between text-[10px]">
