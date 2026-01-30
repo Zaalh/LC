@@ -11,6 +11,11 @@ interface ViewTransform {
 }
 
 const clusterColors: Record<string, string> = {
+  "Core Elements": "#3b82f6",
+  "Meta States": "#10b981",
+  "Operators": "#a855f7",
+  "Sequences": "#f59e0b",
+  "Concepts": "#06b6d4",
   "Symptoms": "#f43f5e",
   "Research Areas": "#10b981",
   "Biomedical Mechanisms": "#a855f7",
@@ -29,6 +34,11 @@ const clusterColors: Record<string, string> = {
 }
 
 const clusterSizes: Record<string, number> = {
+  "Core Elements": 12,
+  "Meta States": 11,
+  "Operators": 10,
+  "Sequences": 9,
+  "Concepts": 10,
   "Symptoms": 9,
   "Research Areas": 10,
   "Biomedical Mechanisms": 14,
@@ -540,16 +550,11 @@ export function NetworkGraph({
       const legendWidth = 200
       const legendItemHeight = 18
       const legendItems = [
-        { label: "Symptoms", color: clusterColors["Symptoms"] },
-        { label: "Mechanisms", color: clusterColors["Biomedical Mechanisms"] },
-        { label: "Research", color: clusterColors["Research Areas"] },
-        { label: "Treatments", color: clusterColors["Treatments"] },
-        { label: "Experts", color: clusterColors["Medical Experts"] },
-        { label: "Institutions", color: clusterColors["Healthcare Institutions"] },
-        { label: "Policy", color: clusterColors["Policy Makers"] },
-        { label: "Advocacy", color: clusterColors["Patient Advocacy"] },
-        { label: "Comorbidities", color: clusterColors["Comorbidities & Overlaps"] },
-        { label: "Data Sources", color: clusterColors["Data Sources"] },
+        { label: "Core Elements", color: clusterColors["Core Elements"] },
+        { label: "Meta States", color: clusterColors["Meta States"] },
+        { label: "Operators", color: clusterColors["Operators"] },
+        { label: "Sequences", color: clusterColors["Sequences"] },
+        { label: "Concepts", color: clusterColors["Concepts"] },
       ]
       const legendHeight = 30 + legendItems.length * legendItemHeight
 
@@ -851,7 +856,7 @@ export function NetworkGraph({
         )}
       </div>
       <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#13151f]/90 border border-[#2a2d3a] rounded px-4 py-2 text-[11px] text-slate-400">
-        Long COVID Research Network | {graphData.nodes.length} nodes | {graphData.edges.length} connections
+        Universal Logic Framework | {graphData.nodes.length} nodes | {graphData.edges.length} connections
       </div>
       {selectedNode && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#13151f]/95 border border-[#38bdf8] rounded px-4 py-2 text-[11px] text-white">

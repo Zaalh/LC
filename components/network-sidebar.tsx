@@ -5,6 +5,11 @@ import type { GraphData, CDCRecord, CovidStats, CDCMetadata, DiscoveryMetadata, 
 import { dataSources } from "@/lib/data-sources"
 
 const clusterColors: Record<string, string> = {
+  "Core Elements": "#3b82f6",
+  "Meta States": "#10b981",
+  "Operators": "#a855f7",
+  "Sequences": "#f59e0b",
+  "Concepts": "#06b6d4",
   "Symptoms": "#f43f5e",
   "Research Areas": "#10b981",
   "Biomedical Mechanisms": "#a855f7",
@@ -23,24 +28,24 @@ const clusterColors: Record<string, string> = {
 }
 
 const primaryClusters = [
+  "Core Elements",
+  "Meta States",
+  "Operators",
+  "Sequences",
+  "Concepts",
+]
+
+const secondaryClusters = [
   "Symptoms",
   "Research Areas",
   "Biomedical Mechanisms",
   "Treatments",
   "Data Sources",
-]
-
-const secondaryClusters = [
   "Medical Experts",
   "Healthcare Institutions",
   "Patient Advocacy",
   "Policy Makers",
   "Comorbidities & Overlaps",
-  "Symptom Clusters",
-  "Biomarkers",
-  "Guidelines & Definitions",
-  "Trials & Interventions",
-  "Trial Registries",
 ]
 
 interface NetworkSidebarProps {
