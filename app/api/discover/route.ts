@@ -65,7 +65,7 @@ export async function POST() {
 
     for (const item of discoveredData.liveFeed) {
       await supabase.from("live_feed").insert({
-        timestamp: item.timestamp,
+        timestamp: new Date().toISOString(),
         source: item.source,
         type: item.type,
         title: item.title,

@@ -94,7 +94,7 @@ export function LiveFeed() {
             <div key={item.id} className="bg-gray-800/50 rounded-lg p-3 border border-gray-700/50 hover:bg-gray-800 transition-colors">
               <div className="flex items-start justify-between gap-2 mb-2">
                 <span className={`text-xs px-2 py-1 rounded font-medium ${getTypeColor(item.type)}`}>{item.type}</span>
-                <span className="text-xs text-gray-400">{formatTime(item.created_at)}</span>
+                <span className="text-xs text-gray-400">{formatTime(item.timestamp)}</span>
               </div>
               <h4 className="text-sm font-medium text-white mb-1">{item.title}</h4>
               <p className="text-xs text-gray-400">{item.description}</p>
