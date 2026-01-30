@@ -69,10 +69,13 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
         const studyStatus = status?.overallStatus || "Unknown"
         const lastUpdate = status?.lastUpdatePostDateStruct?.date
 
+        // Use the real last update date from ClinicalTrials.gov
+        const realTimestamp = lastUpdate ? new Date(lastUpdate).toISOString() : new Date().toISOString()
+
         // Add to live feed with rich information
         liveFeed.push({
           id: `feed_trial_${nctId}`,
-          timestamp: generateRecentTimestamp(timestampOffset),
+          timestamp: realTimestamp,
           source: "ClinicalTrials.gov",
           type: "treatment",
           title: title.length > 100 ? title.substring(0, 97) + "..." : title,
@@ -179,9 +182,27 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
           // Add rich live feed item
           const demographics = data.demographics.slice(0, 3).join(", ")
           const prevalenceInfo = data.percentage ? ` (${data.percentage}% prevalence)` : ""
+
+          // Parse time period to get a real timestamp (e.g., "Jan 14 - Jan 20, 2025")
+          let cdcTimestamp = new Date().toISOString()
+          if (data.timeperiod) {
+            const periodMatch = data.timeperiod.match(/(\w{3})\s+(\d{1,2})\s*-\s*(\w{3})\s+(\d{1,2}),\s*(\d{4})/)
+            if (periodMatch) {
+              const [, , , endMonth, endDay, year] = periodMatch
+              const monthMap: { [key: string]: number } = {
+                Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+                Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11
+              }
+              const monthNum = monthMap[endMonth]
+              if (monthNum !== undefined) {
+                cdcTimestamp = new Date(parseInt(year), monthNum, parseInt(endDay)).toISOString()
+              }
+            }
+          }
+
           liveFeed.push({
             id: `feed_cdc_${id}_${Date.now()}`,
-            timestamp: generateRecentTimestamp(timestampOffset),
+            timestamp: cdcTimestamp,
             source: "CDC",
             type: "symptom",
             title: `CDC Reports: ${symptom}`,
@@ -253,17 +274,8 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
         },
       )
 
-      // Add rich feed item
-      liveFeed.push({
-        id: `feed_inst_${inst.id}_${Date.now()}`,
-        timestamp: generateRecentTimestamp(timestampOffset),
-        source: "Research Network",
-        type: "research",
-        title: `New Research Center: ${inst.label}`,
-        description: `${inst.description}. Key focus areas: ${inst.focus.join(", ")}.`,
-        relatedNodeIds: [inst.id],
-      })
-      timestampOffset += 1.2 // Increment by ~72 minutes
+      // Note: Institutions are added to graph but not to live feed
+      // as they are static network entities, not real-time updates
     })
 
     // 4. Add emerging biomarkers being studied
@@ -346,17 +358,8 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
         relation: "documented-in",
       })
 
-      // Add rich feed item
-      liveFeed.push({
-        id: `feed_bio_${bio.id}_${Date.now()}`,
-        timestamp: generateRecentTimestamp(timestampOffset),
-        source: "Biomarker Research",
-        type: "biomarker",
-        title: `Biomarker Discovery: ${bio.label}`,
-        description: `${bio.description}. ${bio.significance}.`,
-        relatedNodeIds: [bio.id],
-      })
-      timestampOffset += 0.9 // Increment by ~54 minutes
+      // Note: Biomarkers are added to graph but not to live feed
+      // as they are research entities, not real-time updates
     })
 
     // 5. Add patient advocacy groups
@@ -418,17 +421,8 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
         },
       )
 
-      // Add rich feed item
-      liveFeed.push({
-        id: `feed_advocacy_${group.id}_${Date.now()}`,
-        timestamp: generateRecentTimestamp(timestampOffset),
-        source: "Patient Advocacy",
-        type: "advocacy",
-        title: `Patient Network: ${group.label}`,
-        description: `${group.description}. Focus: ${group.focus}.`,
-        relatedNodeIds: [group.id],
-      })
-      timestampOffset += 1.5 // Increment by ~90 minutes
+      // Note: Advocacy groups are added to graph but not to live feed
+      // as they are network entities, not real-time updates
     })
 
     // 6. Search PubMed for recent Long COVID research papers
@@ -463,9 +457,12 @@ export async function discoverNewLongCovidData(): Promise<DiscoveredData & { liv
               const journal = paper.source || "Research Journal"
               const pubdate = paper.pubdate || new Date().toISOString().split("T")[0]
 
+              // Convert publication date to ISO timestamp
+              const pubTimestamp = new Date(pubdate).toISOString()
+
               liveFeed.push({
                 id: `feed_pubmed_${pmid}`,
-                timestamp: generateRecentTimestamp(timestampOffset),
+                timestamp: pubTimestamp,
                 source: "PubMed",
                 type: "research",
                 title: title.length > 100 ? title.substring(0, 97) + "..." : title,
