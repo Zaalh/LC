@@ -242,6 +242,34 @@ export const initialGraphData: GraphData = {
       layer: "advocacy",
       stance: "advocacy",
     },
+    {
+      id: "longcovid_physio",
+      label: "Long COVID Physio",
+      cluster: "Patient Advocacy",
+      layer: "advocacy",
+      stance: "advocacy",
+    },
+    {
+      id: "social_media",
+      label: "Social Media Platforms",
+      cluster: "Media & Information",
+      layer: "media",
+      stance: "information",
+    },
+    {
+      id: "media_health",
+      label: "Health Media Outlets",
+      cluster: "Media & Information",
+      layer: "media",
+      stance: "information",
+    },
+    {
+      id: "media_patient",
+      label: "Patient-Focused Media",
+      cluster: "Media & Information",
+      layer: "media",
+      stance: "information",
+    },
 
     // Symptoms
     { id: "fatigue", label: "Fatigue (47%)", cluster: "Symptoms", layer: "symptoms", stance: "symptom" },
@@ -296,6 +324,8 @@ export const initialGraphData: GraphData = {
     { id: "menstrual_changes", label: "Menstrual Changes", cluster: "Symptoms", layer: "symptoms", stance: "symptom" },
     { id: "cough", label: "Persistent Cough (18%)", cluster: "Symptoms", layer: "symptoms", stance: "symptom" },
     { id: "diarrhea", label: "Diarrhea (6%)", cluster: "Symptoms", layer: "symptoms", stance: "symptom" },
+    { id: "concentration", label: "Concentration Issues", cluster: "Symptoms", layer: "symptoms", stance: "symptom" },
+    { id: "pain", label: "Chronic Pain", cluster: "Symptoms", layer: "symptoms", stance: "symptom" },
 
     // Research Areas/Mechanisms
     { id: "mecfs", label: "ME/CFS Research", cluster: "Research Areas", layer: "research", stance: "mechanism" },
@@ -435,6 +465,13 @@ export const initialGraphData: GraphData = {
     {
       id: "kidney_injury",
       label: "Kidney Injury (AKI)",
+      cluster: "Research Areas",
+      layer: "research",
+      stance: "mechanism",
+    },
+    {
+      id: "hypothalamic_dysf",
+      label: "Hypothalamic Dysfunction",
       cluster: "Research Areas",
       layer: "research",
       stance: "mechanism",
@@ -895,6 +932,21 @@ export const initialGraphData: GraphData = {
       stance: "trial-registry",
       guidelineUrl: "https://www.clinicaltrialsregister.eu/",
     },
+    {
+      id: "trial_reverse_lc",
+      label: "REVERSE-LC Trial",
+      cluster: "Trial Registries",
+      layer: "research",
+      stance: "trial-registry",
+      evidenceSummary: "Phase 3 trial testing baricitinib for cognitive symptoms",
+    },
+    {
+      id: "longcovid_patients",
+      label: "Long COVID Patients",
+      cluster: "Patient Advocacy",
+      layer: "advocacy",
+      stance: "patients",
+    },
   ],
   edges: [
     // Researchers collaborating on Long COVID
@@ -1113,12 +1165,10 @@ export const initialGraphData: GraphData = {
     { id: "e265", source: "orthostatic", target: "pots", relation: "related" },
     { id: "e266", source: "orthostatic", target: "endothelial", relation: "caused-by" },
 
-    { id: "e267", source: "exercise_intolerance", target: "mitochondrial", relation: "caused-by" },
     { id: "e268", source: "exercise_intolerance", target: "pem", relation: "related" },
     { id: "e269", source: "exercise_intolerance", target: "autonomic", relation: "caused-by" },
 
     { id: "e270", source: "memory_loss", target: "brain_fog", relation: "related" },
-    { id: "e271", source: "memory_loss", target: "neuro_inflammation", relation: "caused-by" },
     { id: "e272", source: "memory_loss", target: "hypoxia", relation: "caused-by" },
 
     { id: "e273", source: "anxiety", target: "autonomic", relation: "caused-by" },
@@ -1129,7 +1179,6 @@ export const initialGraphData: GraphData = {
     { id: "e277", source: "depression", target: "immune_dysreg", relation: "caused-by" },
     { id: "e278", source: "depression", target: "gut_dysbiosis", relation: "caused-by" },
 
-    { id: "e279", source: "tinnitus", target: "neuro_inflammation", relation: "caused-by" },
     { id: "e280", source: "tinnitus", target: "autoimmune", relation: "caused-by" },
 
     { id: "e281", source: "hair_loss", target: "thyroid_dysf", relation: "caused-by" },
@@ -1138,7 +1187,6 @@ export const initialGraphData: GraphData = {
     { id: "e283", source: "skin_rash", target: "mast_cell", relation: "caused-by" },
     { id: "e284", source: "skin_rash", target: "autoimmune", relation: "caused-by" },
 
-    { id: "e285", source: "temperature_dysreg", target: "autonomic", relation: "caused-by" },
     { id: "e286", source: "temperature_dysreg", target: "hypothalamic_dysf", relation: "caused-by" },
 
     { id: "e43", source: "antivirals", target: "viral_persist", relation: "targets" },
@@ -1247,10 +1295,8 @@ export const initialGraphData: GraphData = {
     { id: "e_skin_mcas", source: "skin_rash", target: "mech_mcas", relation: "caused-by" },
     { id: "e_headache_immune", source: "headaches", target: "mech_immune_dysreg", relation: "caused-by" },
     { id: "e_neuropathy_auto", source: "neuropathy", target: "mech_autoimmunity", relation: "caused-by" },
-    { id: "e_orthostatic_dysauto", source: "orthostatic", target: "mech_dysautonomia", relation: "caused-by" },
     { id: "e_exercise_immune", source: "exercise_intolerance", target: "mech_immune_dysreg", relation: "caused-by" },
     { id: "e_brain_micro", source: "brain_fog", target: "mech_microclots", relation: "caused-by" },
-    { id: "e_dizziness_dysauto", source: "dizziness", target: "mech_dysautonomia", relation: "caused-by" },
     { id: "e_anxiety_dysauto", source: "anxiety", target: "mech_dysautonomia", relation: "caused-by" },
     { id: "e_temp_dysauto", source: "temperature_dysreg", target: "mech_dysautonomia", relation: "caused-by" },
 
@@ -1268,10 +1314,7 @@ export const initialGraphData: GraphData = {
     { id: "e_micro_immune", source: "mech_microclots", target: "mech_immune_dysreg", relation: "overlaps" },
     { id: "e_auto_mcas", source: "mech_autoimmunity", target: "mech_mcas", relation: "overlaps" },
 
-    { id: "e_mecfs_immune_mech", source: "mecfs_action", target: "mech_immune_dysreg", relation: "shares-mechanism" },
     { id: "e_physio_dysauto", source: "longcovid_physio", target: "mech_dysautonomia", relation: "shares-mechanism" },
-    { id: "e_kids_hyper", source: "longcovidkids", target: "mech_hypermobility", relation: "shares-mechanism" },
-    { id: "e_longhaul_mcas", source: "c19_longhaul", target: "mech_mcas", relation: "shares-mechanism" },
 
     // Hypermobility is part of the "trifecta" with POTS and MCAS
     { id: "e_hyper_pots", source: "mech_hypermobility", target: "mech_dysautonomia", relation: "relates-to" },
@@ -1308,7 +1351,6 @@ export const initialGraphData: GraphData = {
     { id: "e_ds12", source: "mech_autoimmunity", target: "ds_gwas_nature", relation: "derived-from" },
     { id: "e_ds13", source: "autoimmune", target: "ds_multiomics_ega", relation: "documented-in" },
     { id: "e_ds14", source: "immune_dysreg", target: "ds_gwas_nature", relation: "documented-in" },
-    { id: "e_ds15", source: "mech_microclots", target: "ds_nature_review", relation: "documented-in" },
     { id: "e_ds16", source: "mech_dysautonomia", target: "ds_nature_review", relation: "documented-in" },
     { id: "e_ds17", source: "mech_mcas", target: "ds_who_factsheet", relation: "documented-in" },
     { id: "e_ds18", source: "viral_persist", target: "ds_nature_review", relation: "documented-in" },
@@ -1319,26 +1361,21 @@ export const initialGraphData: GraphData = {
     { id: "e_ds23", source: "proal", target: "ds_multiomics_ega", relation: "cites" },
     { id: "e_ds24", source: "pretorius", target: "ds_nature_review", relation: "cites" },
 
-    { id: "e331", source: "anosmia", target: "neuro_inflammation", relation: "caused-by" },
     { id: "e332", source: "anosmia", target: "viral_persist", relation: "caused-by" },
     { id: "e333", source: "anosmia", target: "mech_immune_dysreg", relation: "caused-by" },
 
-    { id: "e334", source: "vision_changes", target: "neuro_inflammation", relation: "caused-by" },
     { id: "e335", source: "vision_changes", target: "microclots", relation: "caused-by" },
     { id: "e336", source: "vision_changes", target: "mech_microclots", relation: "caused-by" },
     { id: "e337", source: "vision_changes", target: "autoimmune", relation: "caused-by" },
 
-    { id: "e338", source: "cough", target: "lung_fibrosis", relation: "caused-by" },
     { id: "e339", source: "cough", target: "viral_persist", relation: "caused-by" },
     { id: "e340", source: "cough", target: "mast_cell", relation: "caused-by" },
 
-    { id: "e341", source: "diarrhea", target: "gut_dysbiosis", relation: "caused-by" },
     { id: "e342", source: "diarrhea", target: "viral_persist", relation: "caused-by" },
     { id: "e343", source: "diarrhea", target: "mech_mcas", relation: "caused-by" },
 
     { id: "e344", source: "menstrual_changes", target: "autoimmune", relation: "caused-by" },
     { id: "e345", source: "menstrual_changes", target: "immune_dysreg", relation: "caused-by" },
-    { id: "e346", source: "menstrual_changes", target: "mech_immune_dysreg", relation: "caused-by" },
     { id: "e347", source: "menstrual_changes", target: "mast_cell", relation: "caused-by" },
 
     { id: "e348", source: "gez", target: "mech_dysautonomia", relation: "cites" },
@@ -1418,9 +1455,7 @@ export const initialGraphData: GraphData = {
     { id: "e_tnf_immune", source: "biomarker_tnf", target: "mech_immune_dysreg", relation: "indicates" },
     { id: "e_ddimer_microclot", source: "biomarker_ddimer", target: "mech_microclots", relation: "indicates" },
 
-    // Biomarkers are correlated with each other
-    { id: "e_il6_tnf", source: "biomarker_il6", target: "biomarker_tnf", relation: "correlates" },
-    { id: "e_tnf_ddimer", source: "biomarker_tnf", target: "biomarker_ddimer", relation: "correlates" },
+    // Biomarkers are correlated with each other (see detailed versions below with evidenceLevel)
 
     // Researchers studying these biomarkers
     { id: "e_iwasaki_il6", source: "iwasaki", target: "biomarker_il6", relation: "studies" },
@@ -1731,95 +1766,6 @@ export const initialGraphData: GraphData = {
       source: "cluster_fatigue_pem",
       target: "mech_immune_dysreg",
       relation: "caused-by",
-      evidenceLevel: "rct",
-    },
-
-    // Existing symptom cluster connections
-    {
-      id: "e_brain_cluster",
-      source: "cluster_neurocog",
-      target: "brain_fog",
-      relation: "contains",
-      evidenceLevel: "cohort",
-    },
-    {
-      id: "e_memory_cluster",
-      source: "cluster_neurocog",
-      target: "memory_loss",
-      relation: "contains",
-      evidenceLevel: "cohort",
-    },
-    {
-      id: "e_concentration_cluster",
-      source: "cluster_neurocog",
-      target: "concentration",
-      relation: "contains",
-      evidenceLevel: "patient-report",
-    },
-
-    {
-      id: "e_tachy_cluster",
-      source: "cluster_autonomic",
-      target: "tachycardia",
-      relation: "contains",
-      evidenceLevel: "ehr",
-    },
-    {
-      id: "e_ortho_cluster",
-      source: "cluster_autonomic",
-      target: "orthostatic",
-      relation: "contains",
-      evidenceLevel: "ehr",
-    },
-    {
-      id: "e_dizzy_cluster",
-      source: "cluster_autonomic",
-      target: "dizziness",
-      relation: "contains",
-      evidenceLevel: "ehr",
-    },
-
-    {
-      id: "e_dyspnea_cluster",
-      source: "cluster_respiratory",
-      target: "dyspnea",
-      relation: "contains",
-      evidenceLevel: "cohort",
-    },
-    {
-      id: "e_cough_cluster",
-      source: "cluster_respiratory",
-      target: "cough",
-      relation: "contains",
-      evidenceLevel: "cohort",
-    },
-    {
-      id: "e_chest_cluster",
-      source: "cluster_respiratory",
-      target: "chest_pain",
-      relation: "contains",
-      evidenceLevel: "cohort",
-    },
-
-    {
-      id: "e_fatigue_cluster",
-      source: "cluster_fatigue_pem",
-      target: "fatigue",
-      relation: "contains",
-      evidenceLevel: "rct",
-    },
-    {
-      id: "e_pem_cluster",
-      source: "cluster_fatigue_pem",
-      target: "pem",
-      relation: "contains",
-      evidenceLevel: "rct",
-    },
-    {
-      id: "e_exercise_cluster",
-      source: "cluster_fatigue_pem",
-      target: "exercise_intolerance",
-      relation: "contains",
       evidenceLevel: "rct",
     },
 
