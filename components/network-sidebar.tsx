@@ -323,12 +323,17 @@ export function NetworkSidebar({
             {selectedNode.ulf_category && (
               <div className="bg-[#0d0e14]/60 border border-violet-500/20 rounded-md p-3">
                 <div className="text-[10px] text-violet-400 uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                  <span>⊧</span> ULF Classification
+                  <span>⊧</span> Q²I ULF Classification
                 </div>
                 <div className="space-y-1.5 text-[11px]">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Category:</span>
-                    <span className="text-violet-300 font-mono font-bold text-sm">{selectedNode.ulf_category}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-violet-300 font-mono font-bold text-sm">{selectedNode.ulf_category}</span>
+                      <span className="text-slate-500 text-[9px]">
+                        ({['Origin','Kern','Potency','Balance','Interaction','Manifestation','Transition'][selectedNode.idx || 0]})
+                      </span>
+                    </div>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Layer:</span>
@@ -341,25 +346,35 @@ export function NetworkSidebar({
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Tensor:</span>
                     <span className="text-amber-300 font-mono text-[10px]">
-                      |₀{toSuperscript(selectedNode.n1 || 0)}ι{toSuperscript(selectedNode.n2 || 0)}₀⟩
+                      |₀{toSuperscript(selectedNode.n2 || 0)}ι{toSuperscript(selectedNode.n3 || 0)}₀⟩
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Type:</span>
                     <span className="text-emerald-300 text-[10px]">
-                      {selectedNode.is_phi ? 'Φ (state)' : 'Ψ (phase)'}
+                      {selectedNode.is_phi ? 'Φ (state) - {𝕂,ℙ,𝔹}' : 'Ψ (phase) - {𝕀,𝕄,𝕋}'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Lock:</span>
                     <span className={`text-[10px] ${selectedNode.lock_state === 'unlocked' ? 'text-green-400' : 'text-rose-400'}`}>
-                      {selectedNode.lock_state === 'unlocked' ? '∇Φ ≠ 0' : '∇Ψ = 0'}
+                      {selectedNode.lock_state === 'phi_lock' ? '∇Φ=0 (1/φ²)' :
+                       selectedNode.lock_state === 'psi_lock' ? '∇Ψ=0 (1/φ)' : '∇Φ≠0'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Depth:</span>
-                    <span className="text-blue-300 font-mono">{selectedNode.depth}</span>
+                    <span className="text-blue-300 font-mono">{selectedNode.depth} (4-idx)</span>
                   </div>
+                  {/* Phase Map indicator */}
+                  {selectedNode.idx !== undefined && selectedNode.idx >= 1 && selectedNode.idx <= 3 && (
+                    <div className="flex items-center justify-between border-t border-violet-500/20 pt-1.5 mt-1.5">
+                      <span className="text-slate-400">@Ψ Map:</span>
+                      <span className="text-amber-400 font-mono text-[10px]">
+                        {selectedNode.ulf_category} → {['','𝕀','𝕄','𝕋'][selectedNode.idx]} (idx+3)
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

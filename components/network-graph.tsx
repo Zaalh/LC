@@ -46,14 +46,32 @@ const clusterSizes: Record<string, number> = {
   "Trial Registries": 9,
 }
 
+/**
+ * ULF Category Colors (Q²I Ob(𝓒) = {𝕆,𝕂,ℙ,𝔹,𝕀,𝕄,𝕋})
+ *
+ * idx(𝕆)=0: Origin - Oorsprong/Data Sources
+ * idx(𝕂)=1: Kern - Core Knowledge/Experts
+ * idx(ℙ)=2: Potency - Potentiaal/Mechanisms
+ * idx(𝔹)=3: Balance - Balans/Clusters
+ * idx(𝕀)=4: Interaction - Interactie/Treatments
+ * idx(𝕄)=5: Manifestation - Manifestatie/Institutions
+ * idx(𝕋)=6: Transition - Transitie/Advocacy
+ *
+ * Phase Map @Ψ: {𝕂,ℙ,𝔹} → {𝕀,𝕄,𝕋} (idx+3 mod 7)
+ */
 const ulfColors: Record<number, string> = {
-  0: "#eab308",  // 𝕆 (origin) - yellow
+  0: "#eab308",  // 𝕆 (origin) - yellow/gold
   1: "#06b6d4",  // 𝕂 (kern) - cyan
   2: "#a855f7",  // ℙ (potency) - purple
   3: "#14b8a6",  // 𝔹 (balance) - teal
-  4: "#3b82f6",  // 𝕀 (interaction) - blue
-  5: "#f59e0b",  // 𝕄 (manifestation) - amber
-  6: "#ec4899",  // 𝕋 (transition) - pink
+  4: "#3b82f6",  // 𝕀 (interaction) - blue (phase map from 𝕂)
+  5: "#f59e0b",  // 𝕄 (manifestation) - amber (phase map from ℙ)
+  6: "#ec4899",  // 𝕋 (transition) - pink (phase map from 𝔹)
+}
+
+// ULF Category symbols for labels
+const ulfSymbols: Record<number, string> = {
+  0: '𝕆', 1: '𝕂', 2: 'ℙ', 3: '𝔹', 4: '𝕀', 5: '𝕄', 6: '𝕋'
 }
 
 interface NetworkGraphProps {
@@ -376,7 +394,22 @@ export function NetworkGraph({
             baseOpacity = 0.2
           }
 
-          if (edge.relation === "shares-mechanism") {
+          // Check voor ULF phase mapping (@Ψ: idx+3 mod 7)
+          // {𝕂,ℙ,𝔹} (1,2,3) → {𝕀,𝕄,𝕋} (4,5,6)
+          const isPhaseMapEdge = useULFColors &&
+            source.idx !== undefined && target.idx !== undefined &&
+            source.idx >= 1 && source.idx <= 3 &&
+            target.idx >= 4 && target.idx <= 6 &&
+            (target.idx - source.idx) === 3
+
+          if (isPhaseMapEdge) {
+            // ULF Phase Map edges - golden glow (φ ratio)
+            ctx.strokeStyle = isHighlighted
+              ? `rgba(251, 191, 36, ${0.95 * baseOpacity})`  // amber-400
+              : `rgba(251, 191, 36, ${0.6 * baseOpacity})`
+            ctx.lineWidth = isHighlighted ? lineWidth + 2 : lineWidth + 1
+            ctx.setLineDash([])
+          } else if (edge.relation === "shares-mechanism") {
             ctx.strokeStyle = isHighlighted
               ? `rgba(168, 85, 247, ${0.9 * baseOpacity})`
               : `rgba(168, 85, 247, ${0.4 * baseOpacity})`

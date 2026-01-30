@@ -8,10 +8,16 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 const supabase = createClient(supabaseUrl, supabaseKey)
 
 /**
- * ULF MDTM Matrix Validatie & Completeness Check
+ * Q²I ULF MDTM Matrix Validatie & Completeness Check
+ *
+ * Gebaseerd op Q²I ULLF v6/v7:
+ * - Ob(𝓒) = {𝕆, 𝕂, ℙ, 𝔹, 𝕀, 𝕄, 𝕋}
+ * - idx: Ob(𝓒) → ℤ₇
+ * - Hom(F,S) = |F⟩⟨S| · e^(iφ_FS)
+ * - Tr(Hom_𝓒) = 1
  */
 async function validateULFCompleteness() {
-  console.log('🔍 ULF Completeness Validatie\n')
+  console.log('🔍 Q²I ULF Completeness Validatie\n')
   console.log('=' .repeat(60))
 
   // 1. Haal alle nodes en edges op
@@ -259,27 +265,37 @@ function calculateMissingElements(mdtm) {
 
 function visualizeMDTM(mdtm) {
   const categories = ['𝕆', '𝕂', 'ℙ', '𝔹', '𝕀', '𝕄', '𝕋']
+  const categoryNames = ['Origin', 'Kern', 'Potency', 'Balance', 'Interaction', 'Manifest.', 'Transition']
 
-  let viz = '\n📊 MDTM Matrix [nodes]/edges:\n\n'
-  viz += '     '
+  let viz = '\n📊 Q²I MDTM Matrix |Φⁱ⟩⟨Ψʲ|:\n\n'
+  viz += '         '
   for (let j = 0; j < 7; j++) {
-    viz += `  ${categories[j]}  `
+    viz += ` ⟨${categories[j]}| `
   }
   viz += '\n'
 
   for (let i = 0; i < 7; i++) {
-    viz += ` ${categories[i]}  `
+    viz += `  |${categories[i]}⟩  `
     for (let j = 0; j < 7; j++) {
       const cell = mdtm.cells[i][j]
-      const display = i === j
-        ? `[${cell.node_count.toString().padStart(2)}]`
-        : ` ${cell.edge_count.toString().padStart(2)} `
+      let display
+      if (i === j) {
+        // Diagonal: show node count
+        display = `[${cell.node_count.toString().padStart(2)}]`
+      } else if (i >= 1 && i <= 3 && j >= 4 && j <= 6 && (j - i) === 3) {
+        // Phase mapped: mark with *
+        display = `*${cell.edge_count.toString().padStart(2)}*`
+      } else {
+        display = ` ${cell.edge_count.toString().padStart(2)} `
+      }
       viz += ` ${display}`
     }
     viz += '\n'
   }
 
-  viz += `\nTr(mdtm) = ${mdtm.trace.toFixed(3)}\n`
+  viz += `\nTr(mdtm) = ${mdtm.trace.toFixed(3)}`
+  viz += `\nLegend: [n]=nodes, *n*=phase map (𝕂→𝕀, ℙ→𝕄, 𝔹→𝕋)`
+  viz += '\n'
 
   return viz
 }
