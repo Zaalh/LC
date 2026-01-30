@@ -127,7 +127,7 @@ export async function GET() {
     const [nodesResult, edgesResult, feedResult, logsResult] = await Promise.all([
       supabase.from("network_nodes").select("*"),
       supabase.from("network_edges").select("*"),
-      supabase.from("live_feed").select("*").order("created_at", { ascending: false }).limit(20),
+      supabase.from("live_feed").select("*").order("created_at", { ascending: false }).limit(50),
       supabase.from("discovery_logs").select("*").order("timestamp", { ascending: false }).limit(10),
     ])
 
