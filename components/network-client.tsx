@@ -128,7 +128,7 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
         </div>
       )}
       <div className="flex flex-1 overflow-hidden">
-        <div className="w-[340px] flex-shrink-0 overflow-hidden">
+        <div className="w-[420px] flex-shrink-0 overflow-hidden">
           <NetworkSidebar
             fullGraphData={graphData}
             onFilteredDataChange={setFilteredGraphData}

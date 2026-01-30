@@ -215,7 +215,7 @@ export function NetworkSidebar({
     : []
 
   return (
-    <aside className="w-[340px] h-screen bg-[#13151f] border-r border-[#2a2d3a] overflow-y-auto p-5 space-y-4 text-sm">
+    <aside className="w-[420px] h-screen bg-[#13151f] border-r border-[#2a2d3a] overflow-y-auto p-5 space-y-4 text-sm">
       <section className="bg-gradient-to-br from-[#0d0e14] to-[#1a1d29] border border-[#38bdf8]/30 rounded-lg p-4">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-white font-bold text-sm uppercase tracking-wider">Long COVID Network</h2>
@@ -385,12 +385,12 @@ export function NetworkSidebar({
               Live Feed
             </h3>
             <span className="text-[9px] text-green-400 font-medium px-2 py-0.5 bg-green-400/10 rounded-full uppercase tracking-wide">
-              {Math.min(15, liveFeed.length)} items
+              {Math.min(50, liveFeed.length)} items
             </span>
           </div>
 
-          <div className="space-y-2 max-h-[280px] overflow-y-auto">
-            {liveFeed.slice(0, 15).map((item) => {
+          <div className="space-y-2 max-h-[600px] overflow-y-auto">
+            {liveFeed.slice(0, 50).map((item) => {
               const content = (
                 <div className="flex items-start gap-2">
                   <span className="text-sm mt-0.5 flex-shrink-0">
