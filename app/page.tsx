@@ -175,6 +175,31 @@ export default async function Page() {
     const mergedData = mergeGraphData(enrichedGraphData, discoveredData)
     enrichedGraphData = mergedData as any
 
+    // Save discovered data to database
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (serviceRoleKey && discoveredData.liveFeed.length > 0) {
+      try {
+        const serviceSupabase = createClient(supabaseUrl, serviceRoleKey)
+
+        // Save new feed items
+        for (const item of discoveredData.liveFeed) {
+          await serviceSupabase.from("live_feed").insert({
+            timestamp: item.timestamp,
+            source: item.source,
+            type: item.type,
+            title: item.title,
+            description: item.description,
+            related_node_ids: item.relatedNodeIds,
+            url: item.url,
+          })
+        }
+
+        console.log(`[v0] ✅ Saved ${discoveredData.liveFeed.length} feed items to database`)
+      } catch (saveError) {
+        console.log("[v0] ⚠️ Could not save feed items:", saveError)
+      }
+    }
+
     const commitmentHash = await generateCommitmentHash({
       nodes: enrichedGraphData.nodes,
       edges: enrichedGraphData.edges,
@@ -182,7 +207,7 @@ export default async function Page() {
     })
 
     try {
-      const { data } = await supabase.from("live_feed").select("*").order("created_at", { ascending: false }).limit(50)
+      const { data } = await supabase.from("live_feed").select("*").order("timestamp", { ascending: false }).limit(50)
       liveFeedData = data || []
     } catch (err) {
       console.log("[v0] ⚠️ Could not fetch live feed from database")
