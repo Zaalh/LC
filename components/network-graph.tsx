@@ -82,6 +82,7 @@ export function NetworkGraph({
   const [isMouseOver, setIsMouseOver] = useState(false)
   const [physicsEnabled, setPhysicsEnabled] = useState(false)
   const [useULFColors, setUseULFColors] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const rotationAngleRef = useRef(0)
   const draggedNodeRef = useRef<string | null>(null)
   const lastPanPos = useRef<{ x: number; y: number } | null>(null)
@@ -90,6 +91,10 @@ export function NetworkGraph({
   const globalSpreadRef = useRef<number>(globalSpread)
   const targetClusterSpreadRef = useRef<ClusterSpreadSettings>(clusterSpread)
   const targetGlobalSpreadRef = useRef<number>(globalSpread)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     transformRef.current = transform
@@ -824,17 +829,19 @@ export function NetworkGraph({
         >
           {autoRotate ? "Rotate: ON" : "Rotate: OFF"}
         </button>
-        <button
-          onClick={() => setUseULFColors(!useULFColors)}
-          className={`px-3 py-1.5 rounded text-[11px] font-medium transition-colors ${
-            useULFColors
-              ? "bg-violet-500 text-white"
-              : "bg-[#13151f]/90 text-slate-400 border border-[#2a2d3a] hover:text-white"
-          }`}
-          title="Toggle ULF color mode (idx-based)"
-        >
-          {useULFColors ? "ULF: ON" : "ULF: OFF"}
-        </button>
+        {mounted && (
+          <button
+            onClick={() => setUseULFColors(!useULFColors)}
+            className={`px-3 py-1.5 rounded text-[11px] font-medium transition-colors ${
+              useULFColors
+                ? "bg-violet-500 text-white"
+                : "bg-[#13151f]/90 text-slate-400 border border-[#2a2d3a] hover:text-white"
+            }`}
+            title="Toggle ULF color mode (idx-based)"
+          >
+            {useULFColors ? "ULF: ON" : "ULF: OFF"}
+          </button>
+        )}
         {selectedNode && (
           <button
             onClick={() => {
