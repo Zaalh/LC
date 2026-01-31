@@ -2,8 +2,9 @@ import { NetworkClient } from "@/components/network-client"
 import { initialGraphData } from "@/lib/initial-graph-data"
 import { discoverNewLongCovidData, mergeGraphData, generateCommitmentHash } from "@/lib/data-discovery"
 import { validateGraphData, deduplicateNodes, deduplicateEdges } from "@/lib/graph-validator"
-import type { DiscoveryMetadata } from "@/components/types"
+import type { DiscoveryMetadata, Node, Edge } from "@/components/types"
 import { createClient } from "@supabase/supabase-js"
+import { mapNodeToULF, mapEdgeToULF, CLUSTER_TO_IDX, type ULFNode } from "@/lib/ulf-network-mapping"
 
 export const dynamic = "force-dynamic"
 
@@ -17,15 +18,70 @@ export default async function Page() {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ2ZW5vaG1lbXZvemJsY2p3Y3ljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY2OTM1NzIsImV4cCI6MjA4MjI2OTU3Mn0.jQmid_HagXaOHnGbXrKv917ZLIKSFI8INmLjrO9K6OI"
 
   if (!supabaseUrl || !supabaseKey) {
-    console.log("[v0] Supabase not configured, using initial graph data")
+    console.log("[v0] Supabase not configured, using initial graph data with ULF mapping")
+
+    // Apply ULF mapping to initial data
+    const nodesWithULF: Node[] = initialGraphData.nodes.map((n) => {
+      const ulfData = mapNodeToULF({
+        id: n.id,
+        label: n.label,
+        cluster: n.cluster,
+        layer: n.layer,
+        stance: n.stance || 'neutral',
+      })
+      return {
+        ...n,
+        idx: ulfData.idx,
+        ulf_category: ulfData.ulf_category,
+        ulf_layer: ulfData.ulf_layer,
+        n1: ulfData.n1,
+        n2: ulfData.n2,
+        n3: ulfData.n3,
+        n4: ulfData.n4,
+        is_phi: ulfData.is_phi,
+        lock_state: ulfData.lock_state,
+        depth: ulfData.depth,
+        nesting: ulfData.nesting,
+      }
+    })
+
+    const nodeMap = new Map<string, ULFNode>()
+    nodesWithULF.forEach(n => {
+      nodeMap.set(n.id, mapNodeToULF({
+        id: n.id,
+        label: n.label,
+        cluster: n.cluster,
+        layer: n.layer,
+        stance: n.stance || 'neutral',
+      }))
+    })
+
+    const edgesWithULF: Edge[] = initialGraphData.edges.map((e) => {
+      const sourceNode = nodeMap.get(e.source)
+      const targetNode = nodeMap.get(e.target)
+      if (sourceNode && targetNode) {
+        const ulfEdge = mapEdgeToULF(e, sourceNode, targetNode)
+        return {
+          ...e,
+          phi_berry: ulfEdge.phi_berry,
+          hom_strength: ulfEdge.hom_strength,
+          idx_distance: ulfEdge.idx_distance,
+          tensor_notation: ulfEdge.tensor_notation,
+          operator: ulfEdge.operator,
+        }
+      }
+      return e
+    })
+
+    const fallbackGraphData = { nodes: nodesWithULF, edges: edgesWithULF }
     const fallbackHash = await generateCommitmentHash({
-      nodes: initialGraphData.nodes,
-      edges: initialGraphData.edges,
+      nodes: fallbackGraphData.nodes,
+      edges: fallbackGraphData.edges,
       timestamp: new Date().toISOString(),
     })
     return (
       <NetworkClient
-        initialGraphData={initialGraphData}
+        initialGraphData={fallbackGraphData}
         cdcMetadata={null}
         discoveryMetadata={{
           newNodesCount: 0,
@@ -91,24 +147,85 @@ export default async function Page() {
 
     if (dbNodes && dbNodes.length > 0) {
       console.log(`[v0] 📥 Loading ${dbNodes.length} nodes from database...`)
-      enrichedGraphData = {
-        nodes: dbNodes.map((n: any) => ({
+
+      // Map nodes met ULF metadata
+      const nodesWithULF: Node[] = dbNodes.map((n: any) => {
+        const baseNode = {
           id: n.id,
           label: n.label,
           cluster: n.cluster,
           layer: n.layer,
-          stance: n.stance,
+          stance: n.stance || 'neutral',
           emoji: n.emoji,
           dataSourceType: n.data_source_type,
-        })),
-        edges:
-          dbEdges?.map((e: any) => ({
+        }
+        // Apply ULF mapping
+        const ulfData = mapNodeToULF(baseNode)
+        return {
+          ...baseNode,
+          idx: ulfData.idx,
+          ulf_category: ulfData.ulf_category,
+          ulf_layer: ulfData.ulf_layer,
+          n1: ulfData.n1,
+          n2: ulfData.n2,
+          n3: ulfData.n3,
+          n4: ulfData.n4,
+          is_phi: ulfData.is_phi,
+          lock_state: ulfData.lock_state,
+          depth: ulfData.depth,
+          nesting: ulfData.nesting,
+        }
+      })
+
+      // Create node map for edge mapping
+      const nodeMap = new Map<string, ULFNode>()
+      nodesWithULF.forEach(n => {
+        nodeMap.set(n.id, mapNodeToULF({
+          id: n.id,
+          label: n.label,
+          cluster: n.cluster,
+          layer: n.layer,
+          stance: n.stance || 'neutral',
+        }))
+      })
+
+      // Map edges met ULF Hom(Ψ,Φ) metadata
+      const edgesWithULF: Edge[] = dbEdges?.map((e: any) => {
+        const sourceNode = nodeMap.get(e.source)
+        const targetNode = nodeMap.get(e.target)
+
+        if (sourceNode && targetNode) {
+          const ulfEdge = mapEdgeToULF(
+            { id: e.id, source: e.source, target: e.target, relation: e.relation },
+            sourceNode,
+            targetNode
+          )
+          return {
             id: e.id,
             source: e.source,
             target: e.target,
             relation: e.relation,
-          })) || [],
+            phi_berry: ulfEdge.phi_berry,
+            hom_strength: ulfEdge.hom_strength,
+            idx_distance: ulfEdge.idx_distance,
+            tensor_notation: ulfEdge.tensor_notation,
+            operator: ulfEdge.operator,
+          }
+        }
+        return {
+          id: e.id,
+          source: e.source,
+          target: e.target,
+          relation: e.relation,
+        }
+      }) || []
+
+      enrichedGraphData = {
+        nodes: nodesWithULF,
+        edges: edgesWithULF,
       }
+
+      console.log(`[v0] 🔮 Applied ULF mapping to ${nodesWithULF.length} nodes and ${edgesWithULF.length} edges`)
     }
   } catch (dbError) {
     console.log("[v0] ⚠️ Database error:", dbError)
@@ -140,7 +257,7 @@ export default async function Page() {
 
   try {
     const cdcResponse = await fetch("https://data.cdc.gov/api/views/gsea-w83j/rows.json?accessType=DOWNLOAD", {
-      next: { revalidate: 3600 },
+      cache: "no-store",
     })
 
     if (cdcResponse.ok) {

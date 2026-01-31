@@ -46,14 +46,32 @@ const clusterSizes: Record<string, number> = {
   "Trial Registries": 9,
 }
 
+/**
+ * ULF Category Colors (Q²I Ob(𝓒) = {𝕆,𝕂,ℙ,𝔹,𝕀,𝕄,𝕋})
+ *
+ * idx(𝕆)=0: Origin - Oorsprong/Data Sources
+ * idx(𝕂)=1: Kern - Core Knowledge/Experts
+ * idx(ℙ)=2: Potency - Potentiaal/Mechanisms
+ * idx(𝔹)=3: Balance - Balans/Clusters
+ * idx(𝕀)=4: Interaction - Interactie/Treatments
+ * idx(𝕄)=5: Manifestation - Manifestatie/Institutions
+ * idx(𝕋)=6: Transition - Transitie/Advocacy
+ *
+ * Phase Map @Ψ: {𝕂,ℙ,𝔹} → {𝕀,𝕄,𝕋} (idx+3 mod 7)
+ */
 const ulfColors: Record<number, string> = {
-  0: "#eab308",  // 𝕆 (origin) - yellow
+  0: "#eab308",  // 𝕆 (origin) - yellow/gold
   1: "#06b6d4",  // 𝕂 (kern) - cyan
   2: "#a855f7",  // ℙ (potency) - purple
   3: "#14b8a6",  // 𝔹 (balance) - teal
-  4: "#3b82f6",  // 𝕀 (interaction) - blue
-  5: "#f59e0b",  // 𝕄 (manifestation) - amber
-  6: "#ec4899",  // 𝕋 (transition) - pink
+  4: "#3b82f6",  // 𝕀 (interaction) - blue (phase map from 𝕂)
+  5: "#f59e0b",  // 𝕄 (manifestation) - amber (phase map from ℙ)
+  6: "#ec4899",  // 𝕋 (transition) - pink (phase map from 𝔹)
+}
+
+// ULF Category symbols for labels
+const ulfSymbols: Record<number, string> = {
+  0: '𝕆', 1: '𝕂', 2: 'ℙ', 3: '𝔹', 4: '𝕀', 5: '𝕄', 6: '𝕋'
 }
 
 interface NetworkGraphProps {
@@ -376,7 +394,22 @@ export function NetworkGraph({
             baseOpacity = 0.2
           }
 
-          if (edge.relation === "shares-mechanism") {
+          // Check voor ULF phase mapping (@Ψ: idx+3 mod 7)
+          // {𝕂,ℙ,𝔹} (1,2,3) → {𝕀,𝕄,𝕋} (4,5,6)
+          const isPhaseMapEdge = useULFColors &&
+            source.idx !== undefined && target.idx !== undefined &&
+            source.idx >= 1 && source.idx <= 3 &&
+            target.idx >= 4 && target.idx <= 6 &&
+            (target.idx - source.idx) === 3
+
+          if (isPhaseMapEdge) {
+            // ULF Phase Map edges - golden glow (φ ratio)
+            ctx.strokeStyle = isHighlighted
+              ? `rgba(251, 191, 36, ${0.95 * baseOpacity})`  // amber-400
+              : `rgba(251, 191, 36, ${0.6 * baseOpacity})`
+            ctx.lineWidth = isHighlighted ? lineWidth + 2 : lineWidth + 1
+            ctx.setLineDash([])
+          } else if (edge.relation === "shares-mechanism") {
             ctx.strokeStyle = isHighlighted
               ? `rgba(168, 85, 247, ${0.9 * baseOpacity})`
               : `rgba(168, 85, 247, ${0.4 * baseOpacity})`
@@ -404,6 +437,30 @@ export function NetworkGraph({
 
           ctx.stroke()
           ctx.setLineDash([])
+          
+          // ULF mode: show edge metrics on phase-mapped or highlighted edges
+          if (useULFColors && isHighlighted && edge.phi_berry !== undefined) {
+            const midX = (source.x! + target.x!) / 2
+            const midY = (source.y! + target.y!) / 2
+            
+            // Berry phase indicator
+            ctx.font = "bold 8px 'Segoe UI Mono', monospace"
+            const phiText = `φ:${edge.phi_berry.toFixed(3)}`
+            const homText = edge.hom_strength ? `H:${edge.hom_strength.toFixed(2)}` : ''
+            
+            ctx.fillStyle = "rgba(13, 14, 20, 0.9)"
+            ctx.beginPath()
+            ctx.roundRect(midX - 25, midY - 8, 50, homText ? 22 : 12, 3)
+            ctx.fill()
+            
+            ctx.fillStyle = isPhaseMapEdge ? "#fbbf24" : "#a855f7"
+            ctx.textAlign = "center"
+            ctx.fillText(phiText, midX, midY - 1)
+            if (homText) {
+              ctx.fillStyle = "#38bdf8"
+              ctx.fillText(homText, midX, midY + 9)
+            }
+          }
         }
       })
 
@@ -464,7 +521,14 @@ export function NetworkGraph({
         ctx.lineWidth = isHovered || isSelected ? 2.5 : 2
         ctx.stroke()
 
-        if (node.cluster === "Biomedical Mechanisms") {
+        // ULF mode: show category symbol inside node
+        if (useULFColors && node.idx !== undefined) {
+          ctx.font = "bold 12px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
+          ctx.textAlign = "center"
+          ctx.textBaseline = "middle"
+          ctx.fillStyle = "#ffffff"
+          ctx.fillText(ulfSymbols[node.idx] || '?', node.x!, node.y! + 1)
+        } else if (node.cluster === "Biomedical Mechanisms") {
           ctx.font = "bold 14px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
           ctx.textAlign = "center"
           ctx.textBaseline = "middle"
@@ -538,7 +602,9 @@ export function NetworkGraph({
           ctx.fill()
           ctx.globalAlpha = nodeOpacity
 
-          const labelColor = clusterColors[node.cluster] || "#64748b"
+          const labelColor = useULFColors && node.idx !== undefined
+            ? ulfColors[node.idx] || "#64748b"
+            : clusterColors[node.cluster] || "#64748b"
 
           ctx.strokeStyle = isHovered || isSelected ? labelColor : `${labelColor}cc`
           ctx.lineWidth = isHovered || isSelected ? 1.8 : 1
@@ -546,6 +612,24 @@ export function NetworkGraph({
 
           ctx.fillStyle = isHovered || isSelected ? "#ffffff" : "#cbd5e1"
           ctx.fillText(text, node.x!, labelY + 4)
+          
+          // ULF mode: show idx badge below label
+          if (useULFColors && node.idx !== undefined) {
+            const idxBadgeY = labelY + labelHeight + 4
+            ctx.font = "bold 9px 'Segoe UI Mono', monospace"
+            const idxText = `idx:${node.idx}`
+            const idxWidth = ctx.measureText(idxText).width
+            
+            ctx.fillStyle = labelColor
+            ctx.globalAlpha = 0.8
+            ctx.beginPath()
+            ctx.roundRect(node.x! - idxWidth/2 - 3, idxBadgeY, idxWidth + 6, 12, 3)
+            ctx.fill()
+            ctx.globalAlpha = nodeOpacity
+            
+            ctx.fillStyle = "#000000"
+            ctx.fillText(idxText, node.x!, idxBadgeY + 3)
+          }
         }
 
         ctx.globalAlpha = 1
@@ -889,8 +973,18 @@ export function NetworkGraph({
           </div>
         )}
       </div>
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#13151f]/90 border border-[#2a2d3a] rounded px-4 py-2 text-[11px] text-slate-400">
-        Long COVID Research Network | {graphData.nodes.length} nodes | {graphData.edges.length} connections
+      <div className={`absolute top-4 left-1/2 -translate-x-1/2 rounded px-4 py-2 text-[11px] ${
+          useULFColors 
+            ? "bg-violet-950/90 border border-violet-500/50 text-violet-300" 
+            : "bg-[#13151f]/90 border border-[#2a2d3a] text-slate-400"
+        }`}>
+        {useULFColors ? (
+          <span>
+            <span className="font-bold">Q2I ULF Mode</span> | Ob(C) = {'{'}O,K,P,B,I,M,T{'}'} | {graphData.nodes.length} nodes | {graphData.edges.length} Hom(F,S)
+          </span>
+        ) : (
+          <span>Long COVID Research Network | {graphData.nodes.length} nodes | {graphData.edges.length} connections</span>
+        )}
       </div>
       {selectedNode && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#13151f]/95 border border-[#38bdf8] rounded px-4 py-2 text-[11px] text-white">
