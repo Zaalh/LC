@@ -437,6 +437,30 @@ export function NetworkGraph({
 
           ctx.stroke()
           ctx.setLineDash([])
+          
+          // ULF mode: show edge metrics on phase-mapped or highlighted edges
+          if (useULFColors && isHighlighted && edge.phi_berry !== undefined) {
+            const midX = (source.x! + target.x!) / 2
+            const midY = (source.y! + target.y!) / 2
+            
+            // Berry phase indicator
+            ctx.font = "bold 8px 'Segoe UI Mono', monospace"
+            const phiText = `φ:${edge.phi_berry.toFixed(3)}`
+            const homText = edge.hom_strength ? `H:${edge.hom_strength.toFixed(2)}` : ''
+            
+            ctx.fillStyle = "rgba(13, 14, 20, 0.9)"
+            ctx.beginPath()
+            ctx.roundRect(midX - 25, midY - 8, 50, homText ? 22 : 12, 3)
+            ctx.fill()
+            
+            ctx.fillStyle = isPhaseMapEdge ? "#fbbf24" : "#a855f7"
+            ctx.textAlign = "center"
+            ctx.fillText(phiText, midX, midY - 1)
+            if (homText) {
+              ctx.fillStyle = "#38bdf8"
+              ctx.fillText(homText, midX, midY + 9)
+            }
+          }
         }
       })
 
@@ -497,7 +521,14 @@ export function NetworkGraph({
         ctx.lineWidth = isHovered || isSelected ? 2.5 : 2
         ctx.stroke()
 
-        if (node.cluster === "Biomedical Mechanisms") {
+        // ULF mode: show category symbol inside node
+        if (useULFColors && node.idx !== undefined) {
+          ctx.font = "bold 12px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
+          ctx.textAlign = "center"
+          ctx.textBaseline = "middle"
+          ctx.fillStyle = "#ffffff"
+          ctx.fillText(ulfSymbols[node.idx] || '?', node.x!, node.y! + 1)
+        } else if (node.cluster === "Biomedical Mechanisms") {
           ctx.font = "bold 14px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
           ctx.textAlign = "center"
           ctx.textBaseline = "middle"
@@ -571,7 +602,9 @@ export function NetworkGraph({
           ctx.fill()
           ctx.globalAlpha = nodeOpacity
 
-          const labelColor = clusterColors[node.cluster] || "#64748b"
+          const labelColor = useULFColors && node.idx !== undefined
+            ? ulfColors[node.idx] || "#64748b"
+            : clusterColors[node.cluster] || "#64748b"
 
           ctx.strokeStyle = isHovered || isSelected ? labelColor : `${labelColor}cc`
           ctx.lineWidth = isHovered || isSelected ? 1.8 : 1
@@ -579,6 +612,24 @@ export function NetworkGraph({
 
           ctx.fillStyle = isHovered || isSelected ? "#ffffff" : "#cbd5e1"
           ctx.fillText(text, node.x!, labelY + 4)
+          
+          // ULF mode: show idx badge below label
+          if (useULFColors && node.idx !== undefined) {
+            const idxBadgeY = labelY + labelHeight + 4
+            ctx.font = "bold 9px 'Segoe UI Mono', monospace"
+            const idxText = `idx:${node.idx}`
+            const idxWidth = ctx.measureText(idxText).width
+            
+            ctx.fillStyle = labelColor
+            ctx.globalAlpha = 0.8
+            ctx.beginPath()
+            ctx.roundRect(node.x! - idxWidth/2 - 3, idxBadgeY, idxWidth + 6, 12, 3)
+            ctx.fill()
+            ctx.globalAlpha = nodeOpacity
+            
+            ctx.fillStyle = "#000000"
+            ctx.fillText(idxText, node.x!, idxBadgeY + 3)
+          }
         }
 
         ctx.globalAlpha = 1
@@ -922,8 +973,18 @@ export function NetworkGraph({
           </div>
         )}
       </div>
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#13151f]/90 border border-[#2a2d3a] rounded px-4 py-2 text-[11px] text-slate-400">
-        Long COVID Research Network | {graphData.nodes.length} nodes | {graphData.edges.length} connections
+      <div className={`absolute top-4 left-1/2 -translate-x-1/2 rounded px-4 py-2 text-[11px] ${
+          useULFColors 
+            ? "bg-violet-950/90 border border-violet-500/50 text-violet-300" 
+            : "bg-[#13151f]/90 border border-[#2a2d3a] text-slate-400"
+        }`}>
+        {useULFColors ? (
+          <span>
+            <span className="font-bold">Q2I ULF Mode</span> | Ob(C) = {'{'}O,K,P,B,I,M,T{'}'} | {graphData.nodes.length} nodes | {graphData.edges.length} Hom(F,S)
+          </span>
+        ) : (
+          <span>Long COVID Research Network | {graphData.nodes.length} nodes | {graphData.edges.length} connections</span>
+        )}
       </div>
       {selectedNode && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#13151f]/95 border border-[#38bdf8] rounded px-4 py-2 text-[11px] text-white">
