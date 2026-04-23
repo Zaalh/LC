@@ -362,6 +362,4 @@ De applicatie draait op `http://localhost:3000`.
 
 ## Deployment
 
-De applicatie is geconfigureerd voor deployment op Vercel via automatische GitHub-integratie. Elke push naar de `main` branch triggert een nieuwe deployment.
-
-Live omgeving: **[https://vercel.com/gilgameshqqi-4767s-projects/v0-network-preview](https://vercel.com/gilgameshqqi-4767s-projects/v0-network-preview)**
+De applicatie is geconfigureerd voor deployment via bold.new via automatische GitHub-integratie. Elke push naar de `main` branch triggert een nieuwe deployment.
