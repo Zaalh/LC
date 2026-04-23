@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server"
-import { getInitialGraphData } from "@/lib/initial-graph-data"
+import { initialGraphData } from "@/lib/initial-graph-data"
 import { autonomousDiscovery } from "@/lib/data-discovery"
 
 export const revalidate = 3600 // Revalidate every hour
 
 export async function GET() {
   try {
-    // Get initial graph data
-    const initialData = getInitialGraphData()
+    const initialData = initialGraphData
 
     // Run autonomous discovery
     const discoveredData = await autonomousDiscovery(initialData.nodes, initialData.edges)
@@ -31,8 +30,8 @@ export async function GET() {
         },
       })),
       edges: allEdges.map((edge) => ({
-        source: edge.from,
-        target: edge.to,
+        source: edge.source,
+        target: edge.target,
         relation: edge.relation || "related",
         weight: edge.weight || 1,
       })),

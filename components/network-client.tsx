@@ -8,7 +8,7 @@ import type { GraphData, CDCMetadata, DiscoveryMetadata } from "./types"
 interface NetworkClientProps {
   initialGraphData: GraphData
   cdcMetadata?: CDCMetadata | null
-  discoveryMetadata?: DiscoveryMetadata | null
+  discoveryMetadata?: DiscoveryMetadata | null | undefined
 }
 
 export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata }: NetworkClientProps) {
@@ -23,7 +23,7 @@ export function NetworkClient({ initialGraphData, cdcMetadata, discoveryMetadata
             fullGraphData={initialGraphData}
             onFilteredDataChange={setFilteredGraphData}
             cdcMetadata={cdcMetadata}
-            discoveryMetadata={discoveryMetadata}
+            discoveryMetadata={discoveryMetadata ?? undefined}
             selectedNodeId={selectedNodeId}
           />
         </div>

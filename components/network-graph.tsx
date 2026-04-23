@@ -143,8 +143,8 @@ export function NetworkGraph({
 
           node.vx! *= 0.85
           node.vy! *= 0.85
-          node.x! += node.vx
-          node.y! += node.vy
+          node.x! += node.vx!
+          node.y! += node.vy!
 
           node.x! = Math.max(60, Math.min(canvas.width / dpr - 60, node.x!))
           node.y! = Math.max(60, Math.min(canvas.height / dpr - 60, node.y!))
@@ -324,16 +324,13 @@ export function NetworkGraph({
         const nodeOpacity = nodeVisible ? 1 : 0.2
         ctx.globalAlpha = nodeOpacity
 
-        const showLabel = true
-        const size = isHovered || isSelected ? 16 : false ? 13 : 10
+        const size = isHovered || isSelected ? 16 : 10
 
-        if (showLabel) {
+        {
           ctx.font =
             isHovered || isSelected
               ? "bold 14px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
-              : false
-                ? "600 12px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
-                : "11px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
+              : "11px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
           ctx.textAlign = "center"
           ctx.textBaseline = "top"
 
@@ -386,7 +383,7 @@ export function NetworkGraph({
           ctx.lineWidth = isHovered || isSelected ? 1.8 : 1
           ctx.stroke()
 
-          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : false ? "#f0f0f0" : "#cbd5e1"
+          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : "#cbd5e1"
           ctx.fillText(text, node.x!, labelY + 4)
         }
 

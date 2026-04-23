@@ -17,6 +17,7 @@ export interface Node {
   label: string
   cluster: string
   layer: string
+  emoji?: string
   stance?:
     | "pro-vaccine"
     | "anti-vaccine"
@@ -58,6 +59,7 @@ export type Mechanism =
   | "dysautonomia-pots"
   | "microclots-endothelial"
   | "mcas-histamine"
+  | "mcas"
   | "hypermobility-heds-hsd"
 
 export interface Edge {
@@ -88,11 +90,31 @@ export interface Edge {
     | "derived-from"
     | "causes"
     | "affects"
-    | "part-of-cluster" // Added for symptom → cluster edges
-    | "targets-mechanism" // Added for intervention → mechanism edges
-    | "evaluated-in" // Added for intervention → trial edges
+    | "part-of-cluster"
+    | "targets-mechanism"
+    | "evaluated-in"
+    | "overlaps"
+    | "relates-to"
+    | "studies"
+    | "treats"
+    | "contributes-to"
+    | "indicates"
+    | "correlates"
+    | "reports"
+    | "documented-in"
+    | "contains"
+    | "tested-in"
+    | "prevents"
+    | "documents"
+    | "collaborates-with"
+    | "defines"
+    | "recommends"
+    | "conducted-by"
+    | "registers"
+    | "managed-by"
   evidenceLevel?: EvidenceLevel
   weight?: number
+  trialStatus?: TrialStatus
 }
 
 export interface GraphData {

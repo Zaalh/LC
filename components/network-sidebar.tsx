@@ -266,244 +266,243 @@ export function NetworkSidebar({
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-emerald-500/20">
-            <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Network Layers</h4>
-            <div className="space-y-2.5">
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="symptoms"
-                  checked={activeLayers.has("symptoms")}
-                  onChange={() => toggleLayer("symptoms")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.symptoms }}></span>
-                <span className="text-slate-400">Symptoms</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="research"
-                  checked={activeLayers.has("research")}
-                  onChange={() => toggleLayer("research")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.research }}></span>
-                <span className="text-slate-400">Research Mechanisms</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="mechanisms"
-                  checked={activeLayers.has("mechanisms")}
-                  onChange={() => toggleLayer("mechanisms")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.mechanisms }}></span>
-                <span className="text-slate-400">Mechanisms (EDS, POTS, microclots, MCAS, …)</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="treatments"
-                  checked={activeLayers.has("treatments")}
-                  onChange={() => toggleLayer("treatments")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.treatments }}></span>
-                <span className="text-slate-400">Treatments</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="media"
-                  checked={activeLayers.has("media")}
-                  onChange={() => toggleLayer("media")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.media }}></span>
-                <span className="text-slate-400">Media & Influencers</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="data"
-                  checked={activeLayers.has("data")}
-                  onChange={() => toggleLayer("data")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.data }}></span>
-                <span className="text-slate-400">Live Data & Demographics</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="data-source"
-                  checked={activeLayers.has("data-source")}
-                  onChange={() => toggleLayer("data-source")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors["data-source"] }}></span>
-                <span className="text-slate-400">Data Sources (studies, cohorts, omics)</span>
-              </label>
-
-              <div className="border-t border-[#2a2d3a] my-3 pt-3">
-                <div className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">Optional Layers</div>
-              </div>
-
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="patients"
-                  checked={activeLayers.has("patients")}
-                  onChange={() => toggleLayer("patients")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.patients }}></span>
-                <span className="text-slate-400">Patients</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="medical"
-                  checked={activeLayers.has("medical")}
-                  onChange={() => toggleLayer("medical")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.medical }}></span>
-                <span className="text-slate-400">Medical Institutions</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="government"
-                  checked={activeLayers.has("government")}
-                  onChange={() => toggleLayer("government")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.government }}></span>
-                <span className="text-slate-400">Government</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="advocacy"
-                  checked={activeLayers.has("advocacy")}
-                  onChange={() => toggleLayer("advocacy")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.advocacy }}></span>
-                <span className="text-slate-400">Advocacy Groups</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="institutions"
-                  checked={activeLayers.has("institutions")}
-                  onChange={() => toggleLayer("institutions")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.institutions }}></span>
-                <span className="text-slate-400">Research Institutions</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  data-layer="comorbidities"
-                  checked={activeLayers.has("comorbidities")}
-                  onChange={() => toggleLayer("comorbidities")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.comorbidities }}></span>
-                <span className="text-slate-400">Comorbidities (ME/CFS, Fibro, EDS, …)</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="mt-4 pt-4 border-t border-emerald-500/20">
-            <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Data Sources</h4>
-
-            {/* Data Source Type Filters */}
-            <div className="space-y-2.5 mb-4">
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  checked={activeDataSourceTypes.has("social-media")}
-                  onChange={() => toggleDataSourceType("social-media")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="text-slate-400">Social Media (Twitter/X)</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  checked={activeDataSourceTypes.has("cohort-registry")}
-                  onChange={() => toggleDataSourceType("cohort-registry")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="text-slate-400">Cohorts & Registries</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  checked={activeDataSourceTypes.has("omics-genetics")}
-                  onChange={() => toggleDataSourceType("omics-genetics")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="text-slate-400">Omics & Genetics</span>
-              </label>
-              <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
-                <input
-                  type="checkbox"
-                  checked={activeDataSourceTypes.has("clinical-review")}
-                  onChange={() => toggleDataSourceType("clinical-review")}
-                  className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
-                />
-                <span className="text-slate-400">Clinical Reviews</span>
-              </label>
-            </div>
-
-            {/* Data Source List */}
-            <div className="space-y-2">
-              {dataSources
-                .filter((ds) => activeDataSourceTypes.has(ds.type))
-                .map((ds) => (
-                  <div
-                    key={ds.id}
-                    className="bg-[#1a1d29] rounded border border-[#2a2d3a] p-2 hover:border-[#38bdf8] transition-colors"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[11px] text-slate-300 font-medium truncate">{ds.label}</div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">{ds.description}</div>
-                      </div>
-                      <a
-                        href={ds.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#38bdf8] hover:text-[#0ea5e9] transition-colors flex-shrink-0"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                          />
-                        </svg>
-                      </a>
-                    </div>
-                    <div className="mt-1.5">
-                      <span className="inline-block text-[9px] px-1.5 py-0.5 rounded bg-[#2a2d3a] text-slate-400">
-                        {ds.type.replace("-", " ")}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
         </section>
       )}
+
+      <section className="bg-[#13151f] border border-[#2a2d3a] rounded p-4">
+        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Network Layers</h4>
+        <div className="space-y-2.5">
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="symptoms"
+              checked={activeLayers.has("symptoms")}
+              onChange={() => toggleLayer("symptoms")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.symptoms }}></span>
+            <span className="text-slate-400">Symptoms</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="research"
+              checked={activeLayers.has("research")}
+              onChange={() => toggleLayer("research")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.research }}></span>
+            <span className="text-slate-400">Research Mechanisms</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="mechanisms"
+              checked={activeLayers.has("mechanisms")}
+              onChange={() => toggleLayer("mechanisms")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.mechanisms }}></span>
+            <span className="text-slate-400">Mechanisms (EDS, POTS, microclots, MCAS, …)</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="treatments"
+              checked={activeLayers.has("treatments")}
+              onChange={() => toggleLayer("treatments")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.treatments }}></span>
+            <span className="text-slate-400">Treatments</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="media"
+              checked={activeLayers.has("media")}
+              onChange={() => toggleLayer("media")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.media }}></span>
+            <span className="text-slate-400">Media & Influencers</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="data"
+              checked={activeLayers.has("data")}
+              onChange={() => toggleLayer("data")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.data }}></span>
+            <span className="text-slate-400">Live Data & Demographics</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="data-source"
+              checked={activeLayers.has("data-source")}
+              onChange={() => toggleLayer("data-source")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors["data-source"] }}></span>
+            <span className="text-slate-400">Data Sources (studies, cohorts, omics)</span>
+          </label>
+
+          <div className="border-t border-[#2a2d3a] my-3 pt-3">
+            <div className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">Optional Layers</div>
+          </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="patients"
+              checked={activeLayers.has("patients")}
+              onChange={() => toggleLayer("patients")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.patients }}></span>
+            <span className="text-slate-400">Patients</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="medical"
+              checked={activeLayers.has("medical")}
+              onChange={() => toggleLayer("medical")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.medical }}></span>
+            <span className="text-slate-400">Medical Institutions</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="government"
+              checked={activeLayers.has("government")}
+              onChange={() => toggleLayer("government")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.government }}></span>
+            <span className="text-slate-400">Government</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="advocacy"
+              checked={activeLayers.has("advocacy")}
+              onChange={() => toggleLayer("advocacy")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.advocacy }}></span>
+            <span className="text-slate-400">Advocacy Groups</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="institutions"
+              checked={activeLayers.has("institutions")}
+              onChange={() => toggleLayer("institutions")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.institutions }}></span>
+            <span className="text-slate-400">Research Institutions</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              data-layer="comorbidities"
+              checked={activeLayers.has("comorbidities")}
+              onChange={() => toggleLayer("comorbidities")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: layerColors.comorbidities }}></span>
+            <span className="text-slate-400">Comorbidities (ME/CFS, Fibro, EDS, …)</span>
+          </label>
+        </div>
+      </section>
+
+      <section className="bg-[#13151f] border border-[#2a2d3a] rounded p-4">
+        <h4 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Data Sources</h4>
+
+        <div className="space-y-2.5 mb-4">
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              checked={activeDataSourceTypes.has("social-media")}
+              onChange={() => toggleDataSourceType("social-media")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="text-slate-400">Social Media (Twitter/X)</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              checked={activeDataSourceTypes.has("cohort-registry")}
+              onChange={() => toggleDataSourceType("cohort-registry")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="text-slate-400">Cohorts & Registries</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              checked={activeDataSourceTypes.has("omics-genetics")}
+              onChange={() => toggleDataSourceType("omics-genetics")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="text-slate-400">Omics & Genetics</span>
+          </label>
+          <label className="flex items-center gap-2.5 cursor-pointer text-[11px] hover:text-white transition-colors">
+            <input
+              type="checkbox"
+              checked={activeDataSourceTypes.has("clinical-review")}
+              onChange={() => toggleDataSourceType("clinical-review")}
+              className="w-3.5 h-3.5 rounded border-[#2a2d3a] bg-[#1a1d29] text-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] focus:ring-offset-0"
+            />
+            <span className="text-slate-400">Clinical Reviews</span>
+          </label>
+        </div>
+
+        <div className="space-y-2">
+          {dataSources
+            .filter((ds) => activeDataSourceTypes.has(ds.type))
+            .map((ds) => (
+              <div
+                key={ds.id}
+                className="bg-[#1a1d29] rounded border border-[#2a2d3a] p-2 hover:border-[#38bdf8] transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[11px] text-slate-300 font-medium truncate">{ds.label}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">{ds.description}</div>
+                  </div>
+                  <a
+                    href={ds.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#38bdf8] hover:text-[#0ea5e9] transition-colors flex-shrink-0"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                      />
+                    </svg>
+                  </a>
+                </div>
+                <div className="mt-1.5">
+                  <span className="inline-block text-[9px] px-1.5 py-0.5 rounded bg-[#2a2d3a] text-slate-400">
+                    {ds.type.replace("-", " ")}
+                  </span>
+                </div>
+              </div>
+            ))}
+        </div>
+      </section>
 
       {discoveryMetadata?.liveFeed && discoveryMetadata.liveFeed.length > 0 && (
         <section className="bg-gradient-to-br from-[#1e2030] to-[#1a1c28] border border-[#38bdf8]/30 rounded p-4">
@@ -724,12 +723,12 @@ export function NetworkSidebar({
             <div className="bg-[#13151f]/50 rounded p-2 border border-[#2a2d3a]">
               <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-1">Total Nodes</div>
               <div className="text-2xl font-bold text-white">{allNodes.length}</div>
-              <div className="text-[9px] text-emerald-400 mt-1">+{discoveryMetadata.newNodes} discovered</div>
+              <div className="text-[9px] text-emerald-400 mt-1">+{discoveryMetadata?.newNodesCount ?? 0} discovered</div>
             </div>
             <div className="bg-[#13151f]/50 rounded p-2 border border-[#2a2d3a]">
               <div className="text-[10px] text-slate-400 uppercase tracking-wide mb-1">Connections</div>
               <div className="text-2xl font-bold text-white">{allEdges.length}</div>
-              <div className="text-[9px] text-emerald-400 mt-1">+{discoveryMetadata.newEdges} discovered</div>
+              <div className="text-[9px] text-emerald-400 mt-1">+{discoveryMetadata?.newEdgesCount ?? 0} discovered</div>
             </div>
           </div>
           <div className="mt-3 pt-3 border-t border-[#2a2d3a] grid grid-cols-2 gap-3 text-[11px]">
